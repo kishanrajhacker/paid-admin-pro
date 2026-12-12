@@ -1,1639 +1,616 @@
-<!DOCTYPE html>
-<html lang="hi" data-theme="matrix">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#020a04">
-<title>Premium APK Store — Admin Panel</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Admin Panel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
 <style>
-/* ================= BASE / RESET ================= */
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-body {
-  margin: 0; padding: 0;
-  min-height: 100vh;
-  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
-  background: var(--bg);
-  color: var(--text);
-  overflow-x: hidden;
-  transition: background-color 1.2s ease, color 1.2s ease;
-  -webkit-font-smoothing: antialiased;
-}
-img { max-width: 100%; height: auto; display: block; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; border: none; background: none; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-::selection { background: var(--accent); color: var(--on-accent); }
+:root{--bg:#0f1117;--card:#181b24;--line:#2a2f3d;--tx:#e8eaf0;--mut:#8b92a5;--ac:#7c6cff;--ok:#2ecc71;--bad:#ff5c6c}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f8;--card:#fff;--line:#dfe2ea;--tx:#1b1e28;--mut:#6b7285}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+input,select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input[type=color]{padding:2px;height:36px;cursor:pointer}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;flex:1;min-width:140px}
+.uid{font-size:11px;color:var(--mut);cursor:pointer;word-break:break-all}
+#login{max-width:360px;margin:12vh auto;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#login h2{margin:0 0 6px}
+#app{display:none;padding:16px;gap:16px;grid-template-columns:260px minmax(280px,1fr) 340px;align-items:start}
+@media (max-width:1000px){#app{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.addrow{display:flex;gap:6px;margin-bottom:10px}
+.addrow .btn{flex:1;padding:8px 4px}
+.item{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer}
+.item.sel{border-color:var(--ac);background:rgba(124,108,255,.12)}
+.item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .tag{font-size:10px;text-transform:uppercase;color:var(--mut)}
+.item.off .nm{opacity:.45;text-decoration:line-through}
+.mini{background:transparent;border:1px solid var(--line);border-radius:6px;width:26px;height:26px;cursor:pointer;padding:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{color:var(--mut);padding:14px;text-align:center}
+/* phone preview */
+.phoneWrap{display:flex;justify-content:center;position:sticky;top:70px}
+.phone{width:288px;height:560px;border-radius:30px;border:6px solid #000;overflow:hidden;position:relative;background:radial-gradient(circle at 70% 18%,#3b2a63 0,#0b0b1f 45%,#05050f 100%)}
+.phone::before{content:"";position:absolute;inset:0;background:radial-gradient(1.2px 1.2px at 20% 30%,#fff8,transparent),radial-gradient(1.2px 1.2px at 60% 70%,#fff6,transparent),radial-gradient(1px 1px at 80% 40%,#fff7,transparent),radial-gradient(1px 1px at 35% 85%,#fff5,transparent)}
+.phone .bar{position:absolute;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.avatar{width:28px;height:28px;border-radius:50%;background:#7c6cff;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.phone .scroll{position:absolute;top:44px;bottom:48px;left:0;right:0;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:12px;z-index:1}
+.phone .nav{position:absolute;bottom:0;left:0;right:0;height:46px;background:#000a;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#aab;z-index:2}
+.nav b{color:#fff}
+.pv{display:flex}
+.pv img,.pv .ph{display:block;max-width:100%;object-fit:cover}
+.ph{background:linear-gradient(135deg,#3a3f5c,#232640);color:#aab;display:grid;place-items:center;font-size:11px;text-align:center;padding:6px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f5a623;display:none}
 
-/* ================= THEME VARIABLES (defaults = matrix) ================= */
-:root {
-  --bg: #020a04;
-  --bg2: #041207;
-  --surface: rgba(4, 20, 10, 0.88);
-  --surface2: rgba(6, 30, 14, 0.92);
-  --surface-solid: #04140a;
-  --border: #0b3d1c;
-  --border-strong: #00ff66;
-  --text: #c8ffe0;
-  --text-dim: #6fa882;
-  --text-strong: #eafff2;
-  --accent: #00ff66;
-  --accent2: #0b3d1c;
-  --accent-soft: rgba(0, 255, 102, 0.12);
-  --on-accent: #021004;
-  --success: #00ff66;
-  --success-bg: rgba(0,255,102,0.12);
-  --danger: #ff4d5e;
-  --danger-bg: rgba(255,77,94,0.12);
-  --warning: #ffcc00;
-  --warning-bg: rgba(255,204,0,0.12);
-  --info: #38bdf8;
-  --info-bg: rgba(56,189,248,0.12);
-  --price: #ffd166;
-  --radius: 2px;
-  --radius-lg: 4px;
-  --shadow: 0 0 0 1px var(--border), 0 0 24px rgba(0,255,102,0.08);
-  --shadow-lg: 0 0 0 1px var(--border-strong), 0 0 40px rgba(0,255,102,0.18);
-  --font-body: "Share Tech Mono", "JetBrains Mono", ui-monospace, monospace;
-  --font-head: "Share Tech Mono", "JetBrains Mono", ui-monospace, monospace;
-  --font-mono: "JetBrains Mono", "Share Tech Mono", ui-monospace, monospace;
-  --fx-opacity: 0.35;
-  --card-blur: none;
-  --transition: background-color 1.2s ease, color 1.2s ease, border-color 1.2s ease, box-shadow 1.2s ease;
-}
-
-/* THEME 2: GALAXY */
-[data-theme="galaxy"] {
-  --bg: #05030f; --bg2: #120a2e;
-  --surface: rgba(20, 16, 44, 0.72); --surface2: rgba(30, 24, 60, 0.8);
-  --surface-solid: #140f2c;
-  --border: rgba(255,255,255,0.12); --border-strong: #8b5cf6;
-  --text: #e6e1ff; --text-dim: #a49cd6; --text-strong: #ffffff;
-  --accent: #8b5cf6; --accent2: #38bdf8; --accent-soft: rgba(139,92,246,0.16);
-  --on-accent: #0a0618;
-  --success: #34d399; --success-bg: rgba(52,211,153,0.14);
-  --danger: #f472b6; --danger-bg: rgba(244,114,182,0.14);
-  --warning: #fbbf24; --warning-bg: rgba(251,191,36,0.14);
-  --info: #38bdf8; --info-bg: rgba(56,189,248,0.14);
-  --price: #f472b6;
-  --radius: 12px; --radius-lg: 20px;
-  --shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px var(--border);
-  --shadow-lg: 0 16px 56px rgba(139,92,246,0.3), 0 0 0 1px var(--border-strong);
-  --font-body: "Space Grotesk", system-ui, sans-serif;
-  --font-head: "Orbitron", "Space Grotesk", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.5; --card-blur: blur(14px);
-}
-/* THEME 3: 3D DEPTH */
-[data-theme="depth"] {
-  --bg: #0d1117; --bg2: #161b22;
-  --surface: rgba(22, 27, 34, 0.9); --surface2: rgba(30, 36, 46, 0.95);
-  --surface-solid: #161b22;
-  --border: rgba(88,166,255,0.2); --border-strong: #58a6ff;
-  --text: #e6edf3; --text-dim: #8b949e; --text-strong: #ffffff;
-  --accent: #58a6ff; --accent2: #a371f7; --accent-soft: rgba(88,166,255,0.14);
-  --on-accent: #0d1117;
-  --success: #3fb950; --success-bg: rgba(63,185,80,0.14);
-  --danger: #f85149; --danger-bg: rgba(248,81,73,0.14);
-  --warning: #d29922; --warning-bg: rgba(210,153,34,0.14);
-  --info: #58a6ff; --info-bg: rgba(88,166,255,0.14);
-  --price: #f0883e;
-  --radius: 10px; --radius-lg: 16px;
-  --shadow: 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.6), 0 0 0 1px var(--border);
-  --shadow-lg: 0 2px 0 rgba(255,255,255,0.08), 0 20px 48px rgba(0,0,0,0.7), 0 0 0 1px var(--border-strong);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-head: "Rajdhani", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.2;
-}
-/* THEME 4: INTERNATIONAL (light) */
-[data-theme="intl"] {
-  --bg: #f5f8ff; --bg2: #eaf1ff;
-  --surface: rgba(255,255,255,0.94); --surface2: rgba(248,251,255,0.98);
-  --surface-solid: #ffffff;
-  --border: #d3e0f5; --border-strong: #0a3d91;
-  --text: #14213d; --text-dim: #566789; --text-strong: #0a1e42;
-  --accent: #0a3d91; --accent2: #ff6b00; --accent-soft: rgba(10,61,145,0.08);
-  --on-accent: #ffffff;
-  --success: #0a8f5b; --success-bg: rgba(10,143,91,0.1);
-  --danger: #c0392b; --danger-bg: rgba(192,57,43,0.1);
-  --warning: #b45309; --warning-bg: rgba(180,83,9,0.1);
-  --info: #0a3d91; --info-bg: rgba(10,61,145,0.08);
-  --price: #ff6b00;
-  --radius: 8px; --radius-lg: 14px;
-  --shadow: 0 4px 16px rgba(10,61,145,0.1), 0 0 0 1px var(--border);
-  --shadow-lg: 0 12px 40px rgba(10,61,145,0.18), 0 0 0 1px var(--border-strong);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-head: "Cinzel", "Inter", serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.15;
-}
-/* THEME 5: CYBERPUNK */
-[data-theme="cyberpunk"] {
-  --bg: #0b0014; --bg2: #17002a;
-  --surface: rgba(26, 0, 44, 0.9); --surface2: rgba(36, 0, 60, 0.94);
-  --surface-solid: #17002a;
-  --border: rgba(255,43,214,0.35); --border-strong: #ff2bd6;
-  --text: #f0e6ff; --text-dim: #b9a3d6; --text-strong: #ffffff;
-  --accent: #ff2bd6; --accent2: #00e5ff; --accent-soft: rgba(255,43,214,0.16);
-  --on-accent: #0b0014;
-  --success: #00e5ff; --success-bg: rgba(0,229,255,0.14);
-  --danger: #ff2bd6; --danger-bg: rgba(255,43,214,0.16);
-  --warning: #fcee0a; --warning-bg: rgba(252,238,10,0.14);
-  --info: #00e5ff; --info-bg: rgba(0,229,255,0.14);
-  --price: #fcee0a;
-  --radius: 0px; --radius-lg: 0px;
-  --shadow: 0 0 0 1px var(--border), 0 0 20px rgba(255,43,214,0.15);
-  --shadow-lg: 0 0 0 2px var(--border-strong), 0 0 40px rgba(255,43,214,0.3);
-  --font-body: "Rajdhani", system-ui, sans-serif;
-  --font-head: "Orbitron", "Rajdhani", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.35;
-}
-/* THEME 6: AURORA */
-[data-theme="aurora"] {
-  --bg: #04121a; --bg2: #0a2a2a;
-  --surface: rgba(10, 42, 42, 0.72); --surface2: rgba(14, 52, 52, 0.82);
-  --surface-solid: #0a2a2a;
-  --border: rgba(61,255,181,0.2); --border-strong: #3dffb5;
-  --text: #d8fff4; --text-dim: #8fd4c4; --text-strong: #ffffff;
-  --accent: #3dffb5; --accent2: #a78bfa; --accent-soft: rgba(61,255,181,0.14);
-  --on-accent: #04121a;
-  --success: #3dffb5; --success-bg: rgba(61,255,181,0.14);
-  --danger: #fb7185; --danger-bg: rgba(251,113,133,0.14);
-  --warning: #fde047; --warning-bg: rgba(253,224,71,0.14);
-  --info: #22d3ee; --info-bg: rgba(34,211,238,0.14);
-  --price: #fde047;
-  --radius: 14px; --radius-lg: 22px;
-  --shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px var(--border);
-  --shadow-lg: 0 16px 48px rgba(61,255,181,0.2), 0 0 0 1px var(--border-strong);
-  --font-body: "Space Grotesk", system-ui, sans-serif;
-  --font-head: "Space Grotesk", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.4; --card-blur: blur(16px);
-}
-/* THEME 7: SYNTHWAVE */
-[data-theme="synthwave"] {
-  --bg: #1a0b2e; --bg2: #2a1150;
-  --surface: rgba(42, 17, 80, 0.86); --surface2: rgba(52, 22, 96, 0.92);
-  --surface-solid: #2a1150;
-  --border: rgba(255,110,199,0.3); --border-strong: #ff6ec7;
-  --text: #ffe6f7; --text-dim: #c9a0d6; --text-strong: #ffffff;
-  --accent: #ff6ec7; --accent2: #ffd166; --accent-soft: rgba(255,110,199,0.16);
-  --on-accent: #1a0b2e;
-  --success: #ffd166; --success-bg: rgba(255,209,102,0.14);
-  --danger: #ff6ec7; --danger-bg: rgba(255,110,199,0.16);
-  --warning: #ffd166; --warning-bg: rgba(255,209,102,0.14);
-  --info: #7b2ff7; --info-bg: rgba(123,47,247,0.16);
-  --price: #ffd166;
-  --radius: 10px; --radius-lg: 16px;
-  --shadow: 0 0 0 1px var(--border), 0 8px 28px rgba(123,47,247,0.25);
-  --shadow-lg: 0 0 0 1px var(--border-strong), 0 16px 48px rgba(255,110,199,0.3);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-head: "Orbitron", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.35;
-}
-/* THEME 8: DEEP OCEAN */
-[data-theme="ocean"] {
-  --bg: #031926; --bg2: #00334e;
-  --surface: rgba(3, 40, 60, 0.82); --surface2: rgba(6, 52, 78, 0.9);
-  --surface-solid: #00334e;
-  --border: rgba(0,194,255,0.25); --border-strong: #00c2ff;
-  --text: #e0f7ff; --text-dim: #8fc9dd; --text-strong: #ffffff;
-  --accent: #00c2ff; --accent2: #5eead4; --accent-soft: rgba(0,194,255,0.14);
-  --on-accent: #031926;
-  --success: #5eead4; --success-bg: rgba(94,234,212,0.14);
-  --danger: #ff7b8a; --danger-bg: rgba(255,123,138,0.14);
-  --warning: #fcd34d; --warning-bg: rgba(252,211,77,0.14);
-  --info: #00c2ff; --info-bg: rgba(0,194,255,0.14);
-  --price: #5eead4;
-  --radius: 16px; --radius-lg: 26px;
-  --shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px var(--border);
-  --shadow-lg: 0 16px 48px rgba(0,194,255,0.25), 0 0 0 1px var(--border-strong);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-head: "Rajdhani", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.4;
-}
-/* THEME 9: LUXURY GOLD */
-[data-theme="gold"] {
-  --bg: #0c0a08; --bg2: #1a1510;
-  --surface: rgba(20, 16, 12, 0.92); --surface2: rgba(28, 22, 16, 0.96);
-  --surface-solid: #14100c;
-  --border: rgba(212,175,55,0.3); --border-strong: #d4af37;
-  --text: #f5e9d0; --text-dim: #b8a77e; --text-strong: #fff8e6;
-  --accent: #d4af37; --accent2: #f5d98b; --accent-soft: rgba(212,175,55,0.14);
-  --on-accent: #0c0a08;
-  --success: #d4af37; --success-bg: rgba(212,175,55,0.14);
-  --danger: #e05a5a; --danger-bg: rgba(224,90,90,0.14);
-  --warning: #f5d98b; --warning-bg: rgba(245,217,139,0.14);
-  --info: #d4af37; --info-bg: rgba(212,175,55,0.14);
-  --price: #f5d98b;
-  --radius: 6px; --radius-lg: 10px;
-  --shadow: 0 0 0 1px var(--border), 0 8px 28px rgba(212,175,55,0.1);
-  --shadow-lg: 0 0 0 1px var(--border-strong), 0 16px 48px rgba(212,175,55,0.2);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-head: "Cinzel", "Inter", serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.3;
-}
-/* THEME 10: BLUEPRINT */
-[data-theme="blueprint"] {
-  --bg: #06223f; --bg2: #0a2d52;
-  --surface: rgba(6, 34, 63, 0.86); --surface2: rgba(10, 45, 82, 0.92);
-  --surface-solid: #06223f;
-  --border: rgba(125,211,252,0.3); --border-strong: #7dd3fc;
-  --text: #d6ecff; --text-dim: #7fa8c9; --text-strong: #ffffff;
-  --accent: #7dd3fc; --accent2: #38bdf8; --accent-soft: rgba(125,211,252,0.14);
-  --on-accent: #06223f;
-  --success: #7dd3fc; --success-bg: rgba(125,211,252,0.14);
-  --danger: #fca5a5; --danger-bg: rgba(252,165,165,0.14);
-  --warning: #fde68a; --warning-bg: rgba(253,230,138,0.14);
-  --info: #7dd3fc; --info-bg: rgba(125,211,252,0.14);
-  --price: #fde68a;
-  --radius: 2px; --radius-lg: 4px;
-  --shadow: 0 0 0 1px var(--border), 0 4px 16px rgba(0,0,0,0.3);
-  --shadow-lg: 0 0 0 1px var(--border-strong), 0 8px 32px rgba(125,211,252,0.15);
-  --font-body: "JetBrains Mono", ui-monospace, monospace;
-  --font-head: "JetBrains Mono", monospace;
-  --font-mono: "JetBrains Mono", monospace;
-  --fx-opacity: 0.25;
-}
-
-/* ================= BACKGROUND FX ================= */
-#fx-canvas {
-  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  z-index: -1; pointer-events: none; opacity: var(--fx-opacity);
-  transition: opacity 1.2s ease;
-}
-#fx-css {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  opacity: 0; transition: opacity 1.2s ease;
-}
-[data-theme="aurora"] #fx-css { opacity: 1; }
-[data-theme="intl"] #fx-css { opacity: 1; }
-[data-theme="cyberpunk"] #fx-css { opacity: 1; }
-[data-theme="synthwave"] #fx-css { opacity: 1; }
-[data-theme="ocean"] #fx-css { opacity: 1; }
-[data-theme="blueprint"] #fx-css { opacity: 1; }
-[data-theme="depth"] #fx-css { opacity: 1; }
-
-/* ================= LAYOUT ================= */
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 16px;
-  background: var(--surface);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  border-bottom: 1px solid var(--border);
-  transition: var(--transition);
-  box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.35);
-}
-.topbar .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-.topbar .logo {
-  width: 38px; height: 38px; border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  display: grid; place-items: center; font-weight: 700; color: var(--on-accent);
-  font-family: var(--font-head); flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.topbar h1 {
-  font-family: var(--font-head); font-size: 16px; margin: 0;
-  color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  letter-spacing: 0.5px;
-}
-.topbar .subtitle { font-size: 11px; color: var(--text-dim); }
-.topbar .user {
-  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim);
-}
-.topbar .user img { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); }
-.topbar .user .uname { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.tabs {
-  display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  -webkit-overflow-scrolling: touch; scrollbar-width: none;
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  position: sticky; top: 59px; z-index: 49;
-  transition: var(--transition);
-  box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 8px 24px rgba(0,0,0,.25);
-}
-.tabs::-webkit-scrollbar { display: none; }
-.tab {
-  position: relative; padding: 8px 14px; border-radius: var(--radius);
-  color: var(--text-dim); font-size: 13px; white-space: nowrap;
-  border: 1px solid var(--line, var(--border)); min-height: 40px; display: inline-flex; align-items: center;
-  transition: all 0.15s ease; font-family: var(--font-body);
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
-}
-.tab:hover { color: var(--text); background: var(--accent-soft); transform: translateY(-1px); }
-.tab.active {
-  color: var(--accent); border-color: var(--border-strong); background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent), 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1);
-  font-weight: 600;
-}
-.tab .badge {
-  position: absolute; top: -4px; right: -6px;
-  background: var(--danger); color: #fff; font-size: 10px; font-weight: 700;
-  min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center;
-  padding: 0 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-}
-
-main { flex: 1; padding: 16px; max-width: 1100px; width: 100%; margin: 0 auto; }
-.panel {
-  background: var(--surface); backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  border: 1px solid var(--border); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.04); padding: 16px; margin-bottom: 16px;
-  transition: var(--transition);
-  position: relative;
-}
-.panel::after {
-  content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); pointer-events: none;
-  background: linear-gradient(135deg, rgba(124,108,255,.03), transparent 40%);
-}
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.panel-title { font-family: var(--font-head); font-size: 18px; color: var(--text-strong); margin: 0; }
-.panel-sub { font-size: 12px; color: var(--text-dim); margin: 4px 0 0; }
-
-/* ================= BUTTONS (3D) ================= */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 0 16px; border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  color: var(--text);
-  border: 1px solid var(--border); font-size: 14px;
-  transition: transform .08s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
-  font-family: var(--font-body);
-  user-select: none; -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.06);
-}
-.btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--accent-soft); transform: translateY(-1px); }
-.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.btn-primary {
-  background: linear-gradient(180deg, var(--accent), var(--accent2, var(--accent)));
-  color: var(--on-accent); border-color: var(--accent); font-weight: 600;
-  box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.btn-primary:hover:not(:disabled) { filter: brightness(1.1); background: linear-gradient(180deg, var(--accent), var(--accent2, var(--accent))); }
-.btn-success {
-  background: linear-gradient(180deg, var(--success), var(--success));
-  color: var(--on-accent); border-color: var(--success); font-weight: 600;
-  box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.btn-danger {
-  background: linear-gradient(180deg, var(--danger), var(--danger));
-  color: #fff; border-color: var(--danger); font-weight: 600;
-  box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3);
-}
-.btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
-.btn-ghost { background: transparent; box-shadow: none; }
-.btn-ghost:hover:not(:disabled) { background: var(--accent-soft); }
-.btn-sm { min-height: 36px; padding: 0 10px; font-size: 12px; border-radius: var(--radius); }
-.btn-icon { min-width: 44px; padding: 0; }
-.btn-block { width: 100%; }
-
-/* ================= FORMS (3D inset) ================= */
-.field { margin-bottom: 14px; }
-.field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; font-weight: 500; }
-.field label .req { color: var(--danger); }
-.input, .select, .textarea {
-  width: 100%; min-height: 44px; padding: 10px 12px;
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid)); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius);
-  font-size: 14px; transition: border-color .15s ease, box-shadow .15s ease;
-  font-family: var(--font-body);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.3), 0 1px 0 rgba(255,255,255,.04);
-  outline: none;
-}
-.input:focus, .select:focus, .textarea:focus {
-  outline: none; border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft), inset 0 1px 2px rgba(0,0,0,.3);
-}
-.input::placeholder, .textarea::placeholder { color: var(--text-dim); opacity: 0.7; }
-.textarea { min-height: 90px; resize: vertical; }
-.input.mono { font-family: var(--font-mono); font-size: 13px; }
-.input.error, .textarea.error, .select.error { border-color: var(--danger); }
-.field-error { color: var(--danger); font-size: 12px; margin-top: 4px; display: none; }
-.field-error.show { display: block; }
-.grid2 { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
-@media (min-width: 720px) { .grid2 { grid-template-columns: 1fr 1fr; } }
-.form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-.price-input { font-size: 22px !important; font-weight: 700; color: var(--price) !important; min-height: 56px !important; }
-.quick-prices { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.quick-prices .btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
-
-/* ================= SWITCH (3D) ================= */
-.switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
-.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-.switch .track {
-  width: 44px; height: 26px; border-radius: 13px;
-  background: linear-gradient(180deg, #3a4160, #2a2f48);
-  position: relative; transition: background .2s ease, box-shadow .2s ease; flex-shrink: 0;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,.55), 0 0 0 1px var(--border);
-}
-.switch .track::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
-  border-radius: 50%; background: linear-gradient(180deg, #ffffff, #cfd3e6);
-  transition: transform .2s ease;
-  box-shadow: 0 2px 5px rgba(0,0,0,.45);
-}
-.switch input:checked + .track { background: linear-gradient(180deg, var(--accent), var(--accent2, var(--accent))); box-shadow: inset 0 2px 5px rgba(0,0,0,.3), 0 0 12px var(--accent-soft); }
-.switch input:checked + .track::after { transform: translateX(18px); background: #ffffff; }
-.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* ================= CARDS / LISTS ================= */
-.card {
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px;
-  transition: var(--transition); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.04);
-}
-.card:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.06); }
-.card-head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
-.card-title { font-weight: 600; color: var(--text-strong); font-size: 15px; margin: 0; }
-.card-meta { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
-.price-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
-  border-radius: var(--radius); font-weight: 700; font-size: 14px;
-  background: var(--accent-soft); color: var(--price); border: 1px solid var(--border);
-  box-shadow: 0 2px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05);
-}
-.price-badge.free { color: var(--success); background: var(--success-bg); }
-.chip {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
-  border-radius: 999px; font-size: 11px; font-weight: 600;
-  border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim);
-  box-shadow: 0 1px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.04);
-}
-.chip.pending { color: var(--warning); background: var(--warning-bg); border-color: var(--warning); }
-.chip.approved { color: var(--success); background: var(--success-bg); border-color: var(--success); }
-.chip.rejected, .chip.revoked { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
-.flag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius); }
-.flag.danger { color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger); }
-.flag.success { color: var(--success); background: var(--success-bg); border: 1px solid var(--success); }
-.flag.warning { color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning); }
-
-/* ================= FILTERS ================= */
-.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.filter-btn {
-  min-height: 38px; padding: 0 14px; border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid)); color: var(--text-dim);
-  border: 1px solid var(--border); font-size: 13px; transition: all .15s ease;
-  display: inline-flex; align-items: center; gap: 6px;
-  box-shadow: 0 2px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.04);
-}
-.filter-btn:hover { color: var(--text); border-color: var(--border-strong); transform: translateY(-1px); }
-.filter-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); font-weight: 600; box-shadow: 0 0 0 1px var(--accent), 0 4px 12px rgba(0,0,0,.3); }
-.filter-btn .count {
-  background: var(--surface-solid); border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700;
-}
-.search-wrap { flex: 1; min-width: 180px; }
-.search-wrap .input { min-height: 40px; }
-
-/* ================= APP ROW ================= */
-.app-row { display: flex; gap: 12px; align-items: center; }
-.app-icon {
-  width: 48px; height: 48px; border-radius: var(--radius); flex-shrink: 0;
-  object-fit: cover; border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  display: grid; place-items: center; font-weight: 700; color: var(--accent); font-family: var(--font-head);
-  box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
-}
-.app-info { flex: 1; min-width: 0; }
-.app-info .name { font-weight: 600; color: var(--text-strong); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-info .pkg { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.star-btn { font-size: 20px; color: var(--text-dim); min-width: 44px; min-height: 44px; display: grid; place-items: center; transition: transform 0.15s ease; }
-.star-btn.on { color: var(--warning); }
-.star-btn:hover { transform: scale(1.15); }
-
-/* ================= EMPTY / ERROR ================= */
-.empty { text-align: center; padding: 40px 16px; color: var(--text-dim); font-size: 14px; }
-.empty .big { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
-.error-card {
-  background: var(--danger-bg); border: 1px solid var(--danger);
-  border-radius: var(--radius-lg); padding: 16px; margin-bottom: 16px; color: var(--text);
-}
-.error-card .code { font-family: var(--font-mono); font-size: 11px; color: var(--danger); margin-top: 6px; word-break: break-all; }
-
-/* ================= LOGIN GATE ================= */
-#gate {
-  position: fixed; inset: 0; z-index: 200;
-  display: grid; place-items: center; padding: 20px;
-  background: var(--bg);
-}
-#gate .gate-box {
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  backdrop-filter: var(--card-blur);
-  border: 1px solid var(--border); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.06);
-  padding: 32px 24px; max-width: 420px; width: 100%;
-  text-align: center;
-  position: relative; overflow: hidden;
-}
-#gate .gate-box::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(400px 200px at 80% -20%, var(--accent-soft), transparent 70%);
-}
-#gate .gate-logo {
-  width: 68px; height: 68px; margin: 0 auto 16px; border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  display: grid; place-items: center; font-size: 30px; font-weight: 700; color: var(--on-accent);
-  font-family: var(--font-head);
-  box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.4);
-}
-#gate h2 { font-family: var(--font-head); margin: 0 0 6px; color: var(--text-strong); font-size: 22px; }
-#gate p { color: var(--text-dim); font-size: 13px; margin: 0 0 20px; line-height: 1.5; }
-#gate .login-error {
-  background: var(--danger-bg); border: 1px solid var(--danger); color: var(--text);
-  padding: 12px; border-radius: var(--radius); font-size: 13px; margin-bottom: 14px; text-align: left;
-}
-#gate .login-error .code { font-family: var(--font-mono); font-size: 11px; color: var(--danger); display: block; margin-top: 4px; word-break: break-all; }
-#gate .not-admin { background: var(--warning-bg); border: 1px solid var(--warning); padding: 16px; border-radius: var(--radius); color: var(--text); }
-
-/* ================= DIALOG (3D) ================= */
-.dialog-overlay {
-  position: fixed; inset: 0; z-index: 150;
-  background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
-  display: none; place-items: center; padding: 20px;
-}
-.dialog-overlay.open { display: grid; }
-.dialog {
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.08);
-  max-width: 440px; width: 100%; padding: 20px;
-  animation: dialogIn 0.2s ease;
-}
-@keyframes dialogIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
-.dialog h3 { margin: 0 0 8px; font-family: var(--font-head); color: var(--text-strong); font-size: 18px; }
-.dialog .dialog-body { font-size: 14px; color: var(--text); margin-bottom: 16px; line-height: 1.5; white-space: pre-line; }
-.dialog .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-
-/* ================= THEME PILL ================= */
-#theme-pill {
-  position: fixed; bottom: 16px; right: 16px; z-index: 100;
-  background: var(--surface); backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  border: 1px solid var(--border-strong); border-radius: 999px;
-  box-shadow: var(--shadow-lg); padding: 6px 10px;
-  display: flex; align-items: center; gap: 8px;
-  font-size: 11px; color: var(--text); max-width: calc(100vw - 32px);
-  transition: var(--transition);
-}
-#theme-pill .tname { font-weight: 600; min-width: 60px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-head); font-size: 11px; }
-#theme-pill .progress-ring { width: 24px; height: 24px; flex-shrink: 0; }
-#theme-pill button { min-width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--surface2); border: 1px solid var(--border); font-size: 14px; transition: all 0.15s ease; }
-#theme-pill button:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
-#theme-pill .dots { display: flex; gap: 3px; flex-wrap: wrap; max-width: 100px; }
-#theme-pill .dot { width: 12px; height: 12px; min-width: 12px; border-radius: 50%; border: 1px solid var(--border); padding: 0; cursor: pointer; }
-#theme-pill .dot.active { border: 2px solid var(--text-strong); transform: scale(1.15); }
-
-/* ================= TOAST ================= */
-#toast-container {
-  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
-  z-index: 300; display: flex; flex-direction: column; gap: 8px;
-  align-items: center; width: calc(100% - 32px); max-width: 400px; pointer-events: none;
-}
-.toast {
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.06);
-  padding: 10px 16px; font-size: 13px; color: var(--text);
-  animation: toastIn 0.25s ease; pointer-events: auto; max-width: 100%;
-  word-break: break-word;
-}
-.toast.success { border-color: var(--success); }
-.toast.error { border-color: var(--danger); }
-@keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-
-/* ================= LOADER ================= */
-.loader-svg { display: inline-block; vertical-align: middle; }
-.loader-wrap { display: grid; place-items: center; padding: 40px 16px; gap: 12px; color: var(--text-dim); font-size: 13px; }
-@keyframes loaderOuter { to { transform: rotate(360deg); } }
-@keyframes loaderInner { to { transform: rotate(-360deg); } }
-@keyframes loaderDot { 0%,100% { transform: scale(0.6); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
-@keyframes loaderArrow { 0%,100% { transform: scale(0.85); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } }
-.loader-outer { transform-origin: center; animation: loaderOuter 1.1s linear infinite; }
-.loader-inner { transform-origin: center; animation: loaderInner 1.8s linear infinite; }
-.loader-dot { transform-origin: center; animation: loaderDot 1.4s ease-in-out infinite; }
-.loader-arrow { transform-origin: center; animation: loaderArrow 0.9s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) {
-  .loader-outer { animation-duration: 3s; }
-  .loader-inner { animation-duration: 4s; }
-  .loader-dot { animation-duration: 3s; }
-  .loader-arrow { animation-duration: 2.5s; }
-}
-
-/* ================= OFFLINE BANNER ================= */
-#offline-banner {
-  display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 500;
-  background: var(--warning); color: #000; text-align: center;
-  padding: 8px 16px; font-size: 13px; font-weight: 600;
-  animation: offlinePulse 2s ease-in-out infinite;
-}
-#offline-banner.show { display: block; }
-@keyframes offlinePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.75; } }
-
-/* ================= MISC ================= */
-.mono { font-family: var(--font-mono); }
-.text-dim { color: var(--text-dim); }
-.text-danger { color: var(--danger); }
-.text-success { color: var(--success); }
-.mt-2 { margin-top: 8px; } .mt-4 { margin-top: 16px; } .mb-2 { margin-bottom: 8px; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.spacer { flex: 1; }
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.stat-card {
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
-  box-shadow: 0 3px 0 rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05);
-}
-.stat-card .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
-.stat-card .value { font-size: 22px; font-weight: 700; color: var(--text-strong); margin-top: 4px; font-family: var(--font-head); }
-.stat-card .value.price { color: var(--price); }
-.hidden { display: none !important; }
-.utr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.utr {
-  font-family: var(--font-mono); font-size: 15px; font-weight: 700; letter-spacing: 1px;
-  color: var(--text-strong);
-  background: linear-gradient(180deg, var(--surface2), var(--surface-solid));
-  padding: 3px 8px; border-radius: var(--radius); border: 1px solid var(--border);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.3);
-}
-
-/* ================= 3D TILT (theme depth) ================= */
-[data-theme="depth"] .card:hover { transform: translateZ(6px); }
-[data-theme="depth"] .btn-primary:active { transform: translateY(2px); box-shadow: none; }
-
-/* ================= SCANLINE (matrix) ================= */
-[data-theme="matrix"] .app-shell::before {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0,255,102,0.04) 0px, rgba(0,255,102,0.04) 1px, transparent 1px, transparent 3px);
-  opacity: 0.5;
-}
-
-/* ================= CYBERPUNK GLITCH ================= */
-[data-theme="cyberpunk"] .topbar h1 { animation: glitch 5s infinite; }
-@keyframes glitch {
-  0%, 92%, 100% { clip-path: none; transform: none; }
-  93% { clip-path: inset(20% 0 40% 0); transform: translate(-2px, 0); }
-  94% { clip-path: inset(60% 0 10% 0); transform: translate(2px, 0); }
-  95% { clip-path: none; transform: none; }
-}
-
-/* ================= SYNTHWAVE GRID ================= */
-[data-theme="synthwave"] #fx-css {
-  background:
-    radial-gradient(ellipse at 50% 100%, rgba(255,110,199,0.25) 0%, transparent 60%),
-    linear-gradient(transparent 60%, rgba(123,47,247,0.15) 100%);
-}
-
-/* ================= AURORA BLOBS ================= */
-[data-theme="aurora"] #fx-css {
-  background:
-    radial-gradient(circle at 20% 30%, rgba(61,255,181,0.18) 0%, transparent 40%),
-    radial-gradient(circle at 80% 60%, rgba(167,139,250,0.16) 0%, transparent 40%),
-    radial-gradient(circle at 50% 90%, rgba(34,211,238,0.14) 0%, transparent 40%);
-  animation: auroraMove 12s ease-in-out infinite alternate;
-}
-@keyframes auroraMove { from { transform: scale(1) rotate(0deg); } to { transform: scale(1.15) rotate(3deg); } }
-
-/* ================= INTL MAP DOTS ================= */
-[data-theme="intl"] #fx-css {
-  background-image: radial-gradient(rgba(10,61,145,0.15) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-/* ================= CYBERPUNK GRID ================= */
-[data-theme="cyberpunk"] #fx-css {
-  background:
-    linear-gradient(rgba(255,43,214,0.1) 1px, transparent 1px) 0 0 / 40px 40px,
-    linear-gradient(90deg, rgba(0,229,255,0.08) 1px, transparent 1px) 0 0 / 40px 40px;
-  perspective: 400px;
-}
-
-/* ================= OCEAN CAUSTICS ================= */
-[data-theme="ocean"] #fx-css {
-  background:
-    radial-gradient(ellipse at 30% 0%, rgba(0,194,255,0.2) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 20%, rgba(94,234,212,0.15) 0%, transparent 50%);
-}
-
-/* ================= BLUEPRINT GRID ================= */
-[data-theme="blueprint"] #fx-css {
-  background:
-    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 24px 24px;
-  animation: gridPan 20s linear infinite;
-}
-@keyframes gridPan { from { background-position: 0 0, 0 0; } to { background-position: 24px 24px, 24px 24px; } }
-
-/* ================= LOW-END / REDUCED MOTION ================= */
-body.no-fx #fx-canvas { display: none; }
-body.no-fx #fx-css { opacity: 0 !important; animation: none !important; }
-body.reduced-motion * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-
-/* ================= CURSOR COORD (blueprint) ================= */
-#cursor-coord {
-  position: fixed; pointer-events: none; z-index: 999; display: none;
-  font-family: var(--font-mono); font-size: 10px; color: var(--accent);
-  background: var(--surface-solid); padding: 2px 6px; border-radius: var(--radius);
-  border: 1px solid var(--border);
-}
-[data-theme="blueprint"] #cursor-coord { display: block; }
-@media (pointer: coarse) { #cursor-coord { display: none !important; } }
-
-/* ================= SCROLL ================= */
-@media (max-width: 600px) {
-  .topbar { padding: 8px 12px; }
-  .topbar h1 { font-size: 14px; }
-  main { padding: 12px; }
-  .panel { padding: 12px; }
-  #theme-pill { bottom: 10px; right: 10px; padding: 5px 8px; gap: 5px; }
-  #theme-pill .dots { display: none; }
-  .stat-grid { grid-template-columns: 1fr 1fr; }
-}
+#tabs{display:none;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+#tabs button{background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--mut)}
+#tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+#cfg{display:none;padding:16px}
+.g2{display:grid;grid-template-columns:minmax(300px,1fr) 340px;gap:16px;align-items:start}
+.g3{display:grid;grid-template-columns:260px minmax(280px,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:1000px){.g2,.g3{grid-template-columns:1fr}}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--tx);font-size:14px}
+.sec{margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+.bgrow{display:grid;grid-template-columns:90px auto 1fr;gap:10px;align-items:center;margin-top:10px}
+.dim{position:absolute;inset:0;background:#000a;display:flex;z-index:3}
+.dim.dialog{align-items:center;justify-content:center;padding:14px}
+.dim.drawer{align-items:stretch;justify-content:flex-start}
+.dim.drawer .win{width:78%;height:100%;max-height:100%;border-radius:0 22px 22px 0;display:flex;flex-direction:column}
+.dim.sheet{align-items:flex-end}
+.win{background:#181B2E;color:#fff;overflow:auto;max-height:100%;width:100%;padding:12px;font-size:12px}
+.dim.dialog .win{border-radius:18px;max-height:88%}
+.dim.sheet .win{border-radius:20px 20px 0 0;max-height:80%}
+.dim.full .win{border-radius:0;max-height:100%}
+.win h4{margin:0 0 8px;font-size:14px}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 4px}
+.mrow .tt{flex:1}.mrow small{display:block;opacity:.6;font-size:10px}
+.mhead{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:8px 4px 2px}
+.mdiv{height:1px;background:#fff2;margin:4px 0}
+.sw{width:30px;height:16px;border-radius:9px;background:#7c6cff;position:relative}
+.sw::after{content:"";position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:#555}.sw.off::after{right:auto;left:2px}
 </style>
 </head>
 <body>
 
-<!-- Shared SVG gradient defs for loader -->
-<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
-  <defs>
-    <linearGradient id="loaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="var(--accent)"/>
-      <stop offset="100%" stop-color="var(--accent2, var(--info))"/>
-    </linearGradient>
-  </defs>
-</svg>
-
-<canvas id="fx-canvas"></canvas>
-<div id="fx-css"></div>
-<div id="cursor-coord"></div>
-<div id="offline-banner">⚠ Internet nahi hai — changes save nahi honge</div>
-<div id="toast-container"></div>
-
-<!-- ================= LOGIN GATE ================= -->
-<div id="gate">
-  <div class="gate-box">
-    <div class="gate-logo">P</div>
-    <h2>Premium APK Store</h2>
-    <p>Admin panel me aane ke liye Google se login karein.</p>
-    <div id="gate-error" class="login-error hidden"></div>
-    <div id="gate-notadmin" class="not-admin hidden">
-      <strong>Aap admin nahi hain.</strong><br>
-      <span class="text-dim">Sirf admin email se login karein.</span>
-      <div class="mt-4"><button class="btn btn-block" id="gate-signout">Sign out</button></div>
-    </div>
-    <button class="btn btn-primary btn-block" id="btn-login">Google se login</button>
-    <div id="gate-loader" class="loader-wrap hidden"></div>
-  </div>
+<div id="login">
+  <h2>Admin Login</h2>
+  <div class="note" style="margin:0 0 10px">Firebase me bana hua admin email/password se login karo.</div>
+  <label>Email</label><input id="em" type="email" autocomplete="username">
+  <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div id="lerr" class="err"></div>
+  <button class="btn" style="width:100%;margin-top:14px" id="loginBtn">Login</button>
 </div>
 
-<!-- ================= APP SHELL ================= -->
-<div class="app-shell hidden" id="shell">
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo">P</div>
-      <div style="min-width:0">
-        <h1>Premium APK Store</h1>
-        <div class="subtitle" id="header-subtitle">Admin Panel</div>
+<header id="hdr" style="display:none">
+  <h1>App Admin Panel <span class="dot" id="dirty"></span></h1>
+  <span class="uid" id="uid" title="Click to copy UID"></span>
+  <button class="btn ghost" id="reload">Reload</button>
+  <button class="btn" id="save">Save to App</button>
+  <button class="btn ghost" id="out">Logout</button>
+</header>
+
+<div id="tabs">
+  <button data-tab="home">Home page</button>
+  <button data-tab="theme">Theme &amp; Style</button>
+  <button data-tab="login">Login &amp; System</button>
+  <button data-tab="bg">Video Backgrounds</button>
+  <button data-tab="menu">Settings &amp; Help Menu</button>
+  <button data-tab="pay">Payment &amp; Security</button>
+</div>
+
+<div id="app">
+  <div class="panel">
+    <h3>Home items</h3>
+    <div class="addrow">
+      <button class="btn" data-add="banner">+ Banner</button>
+      <button class="btn" data-add="button">+ Button</button>
+      <button class="btn" data-add="poster">+ Poster</button>
+    </div>
+    <div id="list"></div>
+    <div class="note">Upar wala item app me upar dikhega. Arrows se order badlo.</div>
+  </div>
+
+  <div class="panel">
+    <h3>Settings</h3>
+    <div id="form"><div class="empty">Left se item chuno ya naya add karo.</div></div>
+  </div>
+
+  <div class="phoneWrap">
+    <div>
+      <div class="phone">
+        <div class="bar"><div class="avatar">K</div><span style="color:#fff8;font-size:10px">video background</span></div>
+        <div class="scroll" id="pv"></div>
+        <div class="nav"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
       </div>
-    </div>
-    <div class="user" id="user-box">
-      <img id="user-photo" alt="" class="hidden">
-      <span class="uname" id="user-name"></span>
-      <button class="btn btn-sm btn-ghost" id="btn-signout" title="Sign out">Sign out</button>
-    </div>
-  </header>
-  <nav class="tabs" id="tabs" role="tablist">
-    <a class="tab" data-tab="orders" href="#/orders" role="tab">Orders <span class="badge hidden" id="tab-badge-orders">0</span></a>
-    <a class="tab" data-tab="apps" href="#/apps" role="tab">Apps</a>
-    <a class="tab" data-tab="new" href="#/new" role="tab">Naya app</a>
-    <a class="tab" data-tab="customers" href="#/customers" role="tab">Customers</a>
-    <a class="tab" data-tab="sales" href="#/sales" role="tab">Sales</a>
-    <a class="tab" data-tab="io" href="#/io" role="tab">Import / Export</a>
-  </nav>
-  <main id="view"></main>
-</div>
-
-<!-- ================= THEME PILL ================= -->
-<div id="theme-pill" class="hidden">
-  <svg class="progress-ring" viewBox="0 0 36 36" aria-hidden="true">
-    <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
-    <circle id="pill-ring" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="3"
-      stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="0" transform="rotate(-90 18 18)"/>
-  </svg>
-  <button id="pill-prev" title="Pichla theme" aria-label="Pichla theme">‹</button>
-  <span class="tname" id="pill-name">Matrix</span>
-  <button id="pill-play" title="Pause/Play" aria-label="Pause ya Play">⏸</button>
-  <button id="pill-next" title="Agla theme" aria-label="Agla theme">›</button>
-  <div class="dots" id="pill-dots"></div>
-</div>
-
-<!-- ================= CONFIRM DIALOG ================= -->
-<div class="dialog-overlay" id="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-  <div class="dialog">
-    <h3 id="confirm-title">Confirm</h3>
-    <div class="dialog-body" id="confirm-body"></div>
-    <input class="input hidden" id="confirm-input" placeholder="Reason (optional)" style="margin-bottom:12px">
-    <div class="dialog-actions">
-      <button class="btn btn-ghost" id="confirm-cancel">Cancel</button>
-      <button class="btn btn-danger" id="confirm-ok">Confirm</button>
+      <div class="note" style="text-align:center">Live preview (approx.)</div>
     </div>
   </div>
 </div>
+<div id="cfg"></div>
+<div id="toast"></div>
 
-<!-- ================= LOADER TEMPLATE ================= -->
-<script type="text/template" id="loader-template">
-<svg class="{cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Loading">
-  <g class="loader-outer">
-    <path d="M50 8 A42 42 0 1 1 14 28" fill="none" stroke="url(#loaderGrad)" stroke-width="4" stroke-linecap="round"/>
-  </g>
-  <g class="loader-inner">
-    <circle cx="50" cy="50" r="32" fill="none" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.6"/>
-  </g>
-  <g>
-    <circle class="loader-dot" cx="50" cy="10" r="3.5" fill="var(--accent)" style="animation-delay:0s"/>
-    <circle class="loader-dot" cx="85" cy="68" r="3.5" fill="var(--accent2, var(--info))" style="animation-delay:0.3s"/>
-    <circle class="loader-dot" cx="15" cy="68" r="3.5" fill="var(--info)" style="animation-delay:0.6s"/>
-  </g>
-  <g class="loader-arrow">
-    <path d="M50 42 L50 60 M50 60 L44 54 M50 60 L56 54" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg>
-</script>
-
-<script type="module">
-// ================= Firebase =================
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, setPersistence, browserLocalPersistence }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue, set, update, push, get, serverTimestamp, query, orderByChild, runTransaction }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDazB0gpgOS3RKqURgWcG8QgL3qOpoFGdI",
-  authDomain: "apk-store-kishan-998c4.firebaseapp.com",
-  databaseURL: "https://apk-store-kishan-998c4-default-rtdb.firebaseio.com",
-  projectId: "apk-store-kishan-998c4",
-  storageBucket: "apk-store-kishan-998c4.firebasestorage.app",
-  messagingSenderId: "529479289404",
-  appId: "1:529479289404:web:ddc8f00f65fae56799d139"
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyDazB0gpgOS3RKqURgWcG8QgL3qOpoFGdI",
+  authDomain:"apk-store-kishan-998c4.firebaseapp.com",
+  databaseURL:"https://apk-store-kishan-998c4-default-rtdb.firebaseio.com",
+  projectId:"apk-store-kishan-998c4",
+  storageBucket:"apk-store-kishan-998c4.firebasestorage.app",
+  messagingSenderId:"529479289404",
+  appId:"1:529479289404:web:ddc8f00f65fae56799d139"
 };
-const ADMIN_EMAILS = ["krishna95079kr@gmail.com"];
-const GITHUB_USER = "kishanrajhacker";
-const GITHUB_REPO = "apk-files";
-const GITHUB_TAG = "apps";
-const UPI_ID = "kishanraj40k@oksbi";
-const STORE_NAME = "Premium APK Store";
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.database();
+const $=s=>document.querySelector(s);
+let items=[], sel=null, dirty=false;
 
-let app, auth, db;
-try {
-  app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  db = getDatabase(app);
-  try { setPersistence(auth, browserLocalPersistence); } catch (e) { /* ignore */ }
-} catch (e) {
-  console.error("Firebase init fail:", e);
+function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
+function setDirty(v){dirty=v;$('#dirty').style.display=v?'inline-block':'none'}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+const defaults={
+  banner:{type:'banner',title:'New banner',visible:true,imageUrl:'',actionType:'none',actionValue:'',width:320,height:160,widthMode:'fill',cornerRadius:16},
+  poster:{type:'poster',title:'New poster',visible:true,imageUrl:'',actionType:'none',actionValue:'',width:320,height:300,widthMode:'fill',cornerRadius:20},
+  button:{type:'button',title:'New button',visible:true,actionType:'none',actionValue:'',width:200,height:52,widthMode:'dp',cornerRadius:14,
+    button:{text:'Get Started',textColor:'#FFFFFF',bgColor:'#6C5CE7',bgColor2:'#00CEC9',style:'3d',elevation:8,shadowColor:'#000000',fontSize:16,bold:true,alignment:'center'}}
+};
+const newId=()=>db.ref('home_config/items').push().key;
+
+/* ---------- login ---------- */
+$('#loginBtn').onclick=async()=>{
+  $('#lerr').textContent='';
+  try{await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value)}
+  catch(e){$('#lerr').textContent=e.code==='auth/operation-not-allowed'?'Firebase Console me Email/Password sign-in ON karo.':'Login fail: '+(e.code||e.message)}
+};
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click()});
+$('#out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+  const on=!!u;
+  $('#login').style.display=on?'none':'block';
+  $('#hdr').style.display=on?'flex':'none';
+  $('#tabs').style.display=on?'flex':'none';
+  if(!on){$('#app').style.display='none';$('#cfg').style.display='none'}
+  if(on){$('#uid').textContent='UID: '+u.uid;showTab(tab);load()}
+});
+$('#uid').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(auth.currentUser.uid);toast('UID copied')};
+
+/* ---------- load / save ---------- */
+async function load(){
+  try{
+    const s=await db.ref('home_config').once('value');
+    const v=s.val()||{};
+    items=Object.entries(v.items||{}).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0));
+    sel=items[0]?.id||null;
+    cfg={theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
+         backgrounds:merge(DEF.backgrounds,v.backgrounds),
+         menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader}:{})};
+    const mi=v.settings_menu&&v.settings_menu.items;
+    const toList=o=>Object.entries(o).map(([id,x])=>({id,...x})).sort((a,b)=>(a.position||0)-(b.position||0));
+    lists.settings=mi?toList(mi).filter(x=>x.type!=='logout'):defaultMenu();
+    const hm=v.help_menu&&v.help_menu.items;
+    lists.help=hm?toList(hm):defaultHelp();
+    cfg.helpMenu=merge(DEF.helpMenu,v.help_menu&&v.help_menu.title?{title:v.help_menu.title}:{});
+    delete cfg.theme.mode;
+    mitems=lists[curList];
+    msel=mitems[0]?.id||null;
+    let pv=null;try{pv=(await db.ref('payment_config').once('value')).val()}catch(e){toast('payment_config padh nahi paya: Rules me payment_config block jodo.',6000)}
+    cfg.payment=merge(DEF.payment,pv);cfg.security={adminPasswordHash:(v.security&&v.security.adminPasswordHash)||''};
+    setDirty(false);renderAll();if(tab!=='home')renderCfg();
+  }catch(e){toast('Load error: '+e.message,6000)}
 }
-
-// ================= Helpers =================
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const el = (tag, attrs = {}, ...children) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") n.className = v;
-    else if (k === "text") n.textContent = v;
-    else if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2), v);
-    else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of children) { if (c == null) continue; n.append(c.nodeType ? c : document.createTextNode(String(c))); }
-  return n;
-};
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-const toBool = (v) => v === true || v === "true" || v === 1 || v === "1";
-const asNumber = (v, def = 0) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
-const asString = (v, def = "") => (v == null ? def : String(v));
-const trim = (s) => String(s == null ? "" : s).trim();
-const normalize = (val) => {
-  if (val == null) return null;
-  if (Array.isArray(val)) return val.map(normalize);
-  if (typeof val === "object") {
-    const isArr = Object.keys(val).every(k => /^\d+$/.test(k));
-    if (isArr && Object.keys(val).length > 0) return Object.values(val).map(normalize);
-    const out = {};
-    for (const [k, v] of Object.entries(val)) { const nv = normalize(v); if (nv !== null && nv !== undefined) out[k] = nv; }
-    return out;
-  }
-  return val;
-};
-const normalizeArray = (v) => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
-const cleanUndefined = (obj) => {
-  if (Array.isArray(obj)) return obj.map(cleanUndefined).filter(x => x !== undefined);
-  if (obj && typeof obj === "object") {
-    const out = {};
-    for (const [k, v] of Object.entries(obj)) { const c = cleanUndefined(v); if (c !== undefined) out[k] = c; }
-    return out;
-  }
-  return obj === undefined ? undefined : obj;
-};
-const fmtINR = (n) => "₹" + asNumber(n).toLocaleString("en-IN");
-const fmtDate = (ts) => {
-  if (!ts) return "—";
-  const d = new Date(ts);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-};
-const fmtAgo = (ts) => {
-  if (!ts) return "";
-  const diff = Date.now() - ts;
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return "abhi";
-  if (m < 60) return m + " min pehle";
-  const h = Math.floor(m / 60);
-  if (h < 24) return h + " ghante pehle";
-  const d = Math.floor(h / 24);
-  return d + " din pehle";
-};
-const safe = async (fn, errLabel) => {
-  try { return await fn(); }
-  catch (e) {
-    console.error(errLabel || "err", e);
-    toast((errLabel || "Error") + ": " + (e.message || e.code || "unknown"), "error");
-    return undefined;
-  }
+$('#reload').onclick=()=>{if(!dirty||confirm('Unsaved changes hat jayenge. Reload?'))load()};
+$('#save').onclick=async()=>{
+  const obj={};
+  items.forEach((it,i)=>{const {id,...rest}=it;obj[id]={...rest,position:i+1}});
+  try{
+    $('#save').disabled=true;
+    if(pwNew){
+      if(!(window.crypto&&crypto.subtle)){toast('Is browser me password hash nahi ban sakta. Chrome me file kholo ya https hosting use karo.',7000);return}
+      const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pwNew));
+      cfg.security.adminPasswordHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+      pwNew='';const pi=$('#newpw');if(pi)pi.value='';
+    }
+    const mk=l=>{const o={};l.forEach((it,i)=>{const {id,...rest}=it;o[id]={...rest,position:i+1}});return o};
+    const mobj=mk(lists.settings),hobj=mk(lists.help);
+    const payload=JSON.parse(JSON.stringify({items:obj,theme:cfg.theme,system:cfg.system,login:cfg.login,backgrounds:cfg.backgrounds,
+      settings_menu:{...cfg.menu,items:mobj},help_menu:{title:cfg.helpMenu.title,items:hobj}}));
+    if(cfg.security&&cfg.security.adminPasswordHash)payload.security={adminPasswordHash:cfg.security.adminPasswordHash};
+    payload.updatedAt=firebase.database.ServerValue.TIMESTAMP;
+    await db.ref('home_config').update(payload);
+    try{
+      const pay=JSON.parse(JSON.stringify(cfg.payment));pay.updatedAt=firebase.database.ServerValue.TIMESTAMP;
+      await db.ref('payment_config').set(pay);
+    }catch(e){setDirty(false);toast('Baaki sab save hua, par Payment save nahi hua: Database Rules me payment_config block jodo.',9000);return}
+    setDirty(false);toast('Saved. App me ab dikhega.');
+  }catch(e){
+    toast(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message)?'Permission denied: Database Rules me apna UID admin set karo.':'Save error: '+e.message,7000);
+  }finally{$('#save').disabled=false}
 };
 
-// ================= Toast =================
-let toastContainer;
-function toast(msg, type = "info", ms = 3200) {
-  toastContainer = toastContainer || $("#toast-container");
-  if (!toastContainer) return;
-  const t = el("div", { class: "toast " + (type || ""), text: msg });
-  toastContainer.append(t);
-  setTimeout(() => { t.style.opacity = "0"; t.style.transform = "translateY(8px)"; t.style.transition = "all .3s"; setTimeout(() => t.remove(), 320); }, ms);
-}
-
-// ================= Loader =================
-const LOADER_TPL = document.getElementById("loader-template")?.innerHTML || "";
-function createLoader(size = 32) {
-  const wrap = document.createElement("div");
-  wrap.innerHTML = LOADER_TPL.replace("{cls}", "loader-svg").replace("<svg", `<svg width="${size}" height="${size}"`);
-  return wrap.firstElementChild;
-}
-function showLoader(container, size = 32) {
-  if (!container) return;
-  container.innerHTML = "";
-  const w = el("div", { class: "loader-wrap" });
-  w.append(createLoader(size), el("span", { text: "Loading..." }));
-  container.append(w);
-}
-
-// ================= Confirm dialog =================
-let confirmResolve = null;
-function showConfirm(opts) {
-  return new Promise((resolve) => {
-    confirmResolve = resolve;
-    const ov = $("#confirm-dialog");
-    $("#confirm-title").textContent = opts.title || "Confirm";
-    $("#confirm-body").textContent = opts.body || "";
-    const inp = $("#confirm-input");
-    if (opts.input) { inp.classList.remove("hidden"); inp.value = ""; inp.placeholder = opts.inputPlaceholder || "Reason (optional)"; }
-    else inp.classList.add("hidden");
-    $("#confirm-ok").textContent = opts.okText || "Confirm";
-    $("#confirm-ok").className = "btn " + (opts.danger ? "btn-danger" : "btn-primary");
-    ov.classList.add("open");
-    ov.dataset.danger = opts.danger ? "1" : "";
-    ov.dataset.input = opts.input ? "1" : "";
-    pauseTheme("dialog");
-    setTimeout(() => $("#confirm-ok").focus(), 50);
+/* ---------- list ---------- */
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+  const it={id:newId(),...structuredClone(defaults[b.dataset.add])};
+  items.push(it);sel=it.id;setDirty(true);renderAll();
+});
+function move(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];setDirty(true);renderAll()}
+function renderList(){
+  const L=$('#list');
+  if(!items.length){L.innerHTML='<div class="empty">Abhi kuch nahi. App ka home page khali (sirf video) dikhega.</div>';return}
+  L.innerHTML='';
+  items.forEach((it,i)=>{
+    const d=document.createElement('div');
+    d.className='item'+(it.id===sel?' sel':'')+(it.visible?'':' off');
+    d.innerHTML=`<div class="nm">${esc(it.title||'(no title)')}<div class="tag">${it.type}</div></div>`;
+    const mk=(t,f)=>{const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
+    d.append(mk('↑',()=>move(i,-1)),mk('↓',()=>move(i,1)),mk('✕',()=>{if(confirm('Delete this item?')){items.splice(i,1);if(sel===it.id)sel=items[0]?.id||null;setDirty(true);renderAll()}}));
+    d.onclick=()=>{sel=it.id;renderAll()};
+    L.append(d);
   });
 }
-function closeConfirm(result) {
-  const ov = $("#confirm-dialog");
-  ov.classList.remove("open");
-  resumeTheme("dialog");
-  if (confirmResolve) { confirmResolve(result); confirmResolve = null; }
-}
-$("#confirm-ok")?.addEventListener("click", () => {
-  const ov = $("#confirm-dialog");
-  const inputVal = ov.dataset.input ? $("#confirm-input").value : null;
-  closeConfirm({ ok: true, input: inputVal });
-});
-$("#confirm-cancel")?.addEventListener("click", () => closeConfirm({ ok: false }));
-$("#confirm-dialog")?.addEventListener("keydown", (e) => { if (e.key === "Escape") closeConfirm({ ok: false }); });
-$("#confirm-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#confirm-ok").click(); } });
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-// ================= Theme engine =================
-const THEMES = [
-  { id: "matrix", name: "Matrix", fx: "matrix" },
-  { id: "galaxy", name: "Galaxy", fx: "galaxy" },
-  { id: "depth", name: "3D Depth", fx: "depth" },
-  { id: "intl", name: "International", fx: "intl" },
-  { id: "cyberpunk", name: "Cyberpunk", fx: "cyberpunk" },
-  { id: "aurora", name: "Aurora", fx: "aurora" },
-  { id: "synthwave", name: "Synthwave", fx: "synthwave" },
-  { id: "ocean", name: "Ocean", fx: "ocean" },
-  { id: "gold", name: "Gold", fx: "gold" },
-  { id: "blueprint", name: "Blueprint", fx: "blueprint" }
+/* ---------- form ---------- */
+function field(label,path,kind,opts){
+  const it=items.find(x=>x.id===sel);
+  const get=p=>p.split('.').reduce((o,k)=>o&&o[k],it);
+  const v=get(path);
+  let el;
+  if(kind==='select')el=`<select data-p="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')el=`<input type="checkbox" data-p="${path}" ${v?'checked':''}>`;
+  else if(kind==='color')el=`<input type="color" data-p="${path}" value="${v||'#000000'}">`;
+  else if(kind==='number')el=`<input type="number" data-p="${path}" value="${v??''}" min="0" ${opts?`max="${opts}"`:''}>`;
+  else el=`<input type="text" data-p="${path}" value="${esc(v??'')}" ${opts?`list="${opts}"`:''}>`;
+  return `<div><label>${label}</label>${el}</div>`;
+}
+function renderForm(){
+  const F=$('#form'),it=items.find(x=>x.id===sel);
+  if(!it){F.innerHTML='<div class="empty">Left se item chuno ya naya add karo.</div>';return}
+  let h=`<datalist id="screens"><option>store</option><option>myapp</option><option>orders</option><option>profile</option><option>help</option></datalist>`;
+  h+=`<div class="row2">${field('Title (sirf admin ke liye naam)','title','text')}${field('Show in app','visible','check')}</div>`;
+  if(it.type==='button'){
+    h+=`<div class="row2">${field('Button text','button.text','text')}${field('Style (flat / 3d / glass / outline)','button.style','select',['flat','3d','glass','outline'])}</div>`;
+    h+=`<div class="row2">${field('Text colour','button.textColor','color')}${field('Shadow colour','button.shadowColor','color')}</div>`;
+    h+=`<div class="row2">${field('Colour 1','button.bgColor','color')}${field('Colour 2 (gradient)','button.bgColor2','color')}</div>`;
+    h+=`<div class="row2">${field('Width (dp)','width','number',400)}${field('Height (dp)','height','number',200)}</div>`;
+    h+=`<div class="row2">${field('Width mode','widthMode','select',['dp','fill'])}${field('Corner radius','cornerRadius','number',100)}</div>`;
+    h+=`<div class="row2">${field('3D depth / shadow','button.elevation','number',24)}${field('Font size','button.fontSize','number',40)}</div>`;
+    h+=`<div class="row2">${field('Bold text','button.bold','check')}${field('Alignment','button.alignment','select',['start','center','end'])}</div>`;
+  }else{
+    h+=field('Image URL (https://...)','imageUrl','text');
+    h+=`<div class="row2">${field('Width (dp)','width','number',600)}${field('Height (dp)','height','number',900)}</div>`;
+    h+=`<div class="row2">${field('Width mode','widthMode','select',['dp','fill'])}${field('Corner radius','cornerRadius','number',100)}</div>`;
+  }
+  h+=`<div class="row2">${field('Click action','actionType','select',['none','url','screen','apk'])}${field('Action value (link / screen)','actionValue','text','screens')}</div>`;
+  h+=`<div class="note">screen ke liye: store, myapp, orders, profile, help. apk ke liye: APK ka direct link.</div>`;
+  F.innerHTML=h;
+  F.querySelectorAll('[data-p]').forEach(inp=>{
+    const ev=(inp.type==='checkbox'||inp.tagName==='SELECT')?'change':'input';
+    inp.addEventListener(ev,()=>{
+      const path=inp.dataset.p.split('.');let o=it;
+      while(path.length>1)o=o[path.shift()];
+      let val=inp.type==='checkbox'?inp.checked:inp.type==='number'?Number(inp.value):inp.value;
+      o[path[0]]=val;setDirty(true);renderList();renderPreview();
+    });
+  });
+}
+
+/* ---------- preview ---------- */
+const S=288/360; // phone px per dp (approx)
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=1+p;return '#'+[r,g,b].map(c=>Math.max(0,Math.min(255,Math.round(c*f))).toString(16).padStart(2,'0')).join('')}
+function renderPreview(){
+  const P=$('#pv');P.innerHTML='';
+  items.filter(i=>i.visible).forEach(it=>{
+    const wrap=document.createElement('div');wrap.className='pv';
+    const w=it.widthMode==='fill'?'100%':Math.min(it.width*S,264)+'px';
+    const h=(it.height*S)+'px',r=(it.cornerRadius*S)+'px';
+    if(it.type==='button'){
+      const b=it.button;wrap.style.justifyContent={start:'flex-start',center:'center',end:'flex-end'}[b.alignment]||'center';
+      const el=document.createElement('div');
+      el.textContent=b.text;
+      Object.assign(el.style,{width:w,height:h,borderRadius:r,display:'grid',placeItems:'center',color:b.textColor,fontSize:(b.fontSize*S)+'px',fontWeight:b.bold?700:400,textAlign:'center'});
+      const grad=`linear-gradient(135deg,${b.bgColor},${b.bgColor2||b.bgColor})`;
+      const e=b.elevation*S;
+      if(b.style==='flat'){el.style.background=grad}
+      else if(b.style==='3d'){el.style.background=grad;el.style.boxShadow=`0 ${e}px 0 ${shade(b.bgColor,-.45)}, 0 ${e*1.6}px ${e*1.4}px ${b.shadowColor}99`;el.style.marginBottom=e+'px'}
+      else if(b.style==='glass'){el.style.background='rgba(255,255,255,.16)';el.style.border='1px solid rgba(255,255,255,.4)';el.style.backdropFilter='blur(8px)'}
+      else{el.style.border=`2px solid ${b.bgColor}`;el.style.background='transparent'}
+      wrap.append(el);
+    }else{
+      if(it.imageUrl){const im=document.createElement('img');im.src=it.imageUrl;Object.assign(im.style,{width:w,height:h,borderRadius:r});im.onerror=()=>{im.replaceWith(ph())};wrap.append(im)}
+      else wrap.append(ph());
+      function ph(){const d=document.createElement('div');d.className='ph';d.textContent='Image URL daalo';Object.assign(d.style,{width:w,height:h,borderRadius:r});return d}
+    }
+    P.append(wrap);
+  });
+}
+function renderAll(){renderList();renderForm();renderPreview()}
+
+/* =====================  APP CONFIG TABS  ===================== */
+const OPT={
+  mode:['system','light','dark'],font:['default','serif','mono','rounded'],bstyle:['flat','3d','glass','outline'],
+  bar:['solid','glass','floating'],vids:['kishan.mp4','kishan1.mp4','kishan2.mp4','kishan3.mp4'],
+  pres:['sidedrawer','dialog','bottomsheet','fullscreen'],themes:['system','light','dark','amoled','ocean','brand'],langs:['en','hi','bn','ta','te'],
+  types:['header','screen','link','button','toggle','info','admin','divider'],
+  acts:['none','url','screen','apk','whatsapp','call','email','share'],
+  icons:['','help','info','star','share','settings','notifications','language','palette','lock','person','phone','mail','chat','download','privacy','logout','whatsapp','telegram','youtube','instagram','bug','rate','admin']
+};
+const EMO={help:'❓',info:'ℹ️',star:'⭐',share:'🔗',settings:'⚙️',notifications:'🔔',language:'🌐',palette:'🎨',lock:'🔒',person:'👤',phone:'📞',mail:'✉️',chat:'💬',download:'⬇️',privacy:'🛡️',logout:'🚪',whatsapp:'💬',telegram:'✈️',youtube:'▶️',instagram:'📷',bug:'🐞',rate:'👍',admin:'🔐'};
+const DEF={
+  theme:{defaultTheme:'dark',allowUserTheme:true,defaultLanguage:'en',allowUserLanguage:true,primaryColor:'#6C5CE7',secondaryColor:'#00CEC9',backgroundColor:'#0B0B1F',cardColor:'#181B2E',textColor:'#FFFFFF',cornerRadius:16,fontStyle:'default',buttonStyle:'3d',bottomBarStyle:'glass',bottomBarColor:'#000000'},
+  system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,updateUrl:''},
+  login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Sign in to continue',loginButtonText:'Sign in',googleButtonText:'Continue with Google',termsUrl:''},
+  backgrounds:{enabled:true,scrimPercent:35,screens:{store:{enabled:true,file:'kishan.mp4'},myapp:{enabled:true,file:'kishan1.mp4'},orders:{enabled:true,file:'kishan2.mp4'},help:{enabled:true,file:'kishan3.mp4'}}},
+  menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true},
+  helpMenu:{title:'Help & Support'},
+  payment:{enabled:true,upiId:'',payeeName:'',mode:'generate',qrImageData:'',instructions:'Pay using UPI, then enter the UTR number and upload a screenshot.',requireScreenshot:true,upiButton:true},
+  security:{adminPasswordHash:''}
+};
+const PRESETS=[
+  {title:'WhatsApp',type:'link',subtitle:'Chat with us',icon:'whatsapp',actionType:'whatsapp',actionValue:'91XXXXXXXXXX'},
+  {title:'Instagram',type:'link',subtitle:'Follow us',icon:'instagram',actionType:'url',actionValue:'https://instagram.com/'},
+  {title:'Telegram',type:'link',subtitle:'Join channel',icon:'telegram',actionType:'url',actionValue:'https://t.me/'},
+  {title:'YouTube',type:'link',subtitle:'Subscribe',icon:'youtube',actionType:'url',actionValue:'https://youtube.com/@'},
+  {title:'Join Group',type:'button',subtitle:'Join our group',icon:'chat',actionType:'url',actionValue:'https://'},
+  {title:'Call us',type:'link',icon:'phone',actionType:'call',actionValue:'+91'},
+  {title:'Email us',type:'link',icon:'mail',actionType:'email',actionValue:'name@gmail.com'},
+  {title:'Rate app',type:'link',icon:'rate',actionType:'url',actionValue:'https://'},
+  {title:'Share app',type:'link',icon:'share',actionType:'share',actionValue:'Ye app dekho: https://'},
+  {title:'Privacy Policy',type:'link',icon:'privacy',actionType:'url',actionValue:'https://'},
+  {title:'Admin Panel',type:'admin',subtitle:'Admin only',icon:'admin'}
 ];
-const THEME_MS = 10000;
-let themeIndex = 0;
-let themeMode = "auto"; // auto | locked
-let themePaused = false;
-let themePausedReasons = new Set();
-let themeTimer = null;
-let themeTickStart = 0;
-let autoPauseTimeout = null;
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cfg=structuredClone(DEF), mitems=[], lists={settings:[],help:[]}, curList='settings', msel=null, tab='home', pwNew='';
+function merge(d,o){const out=structuredClone(d);if(o&&typeof o==='object')for(const k in o){const v=o[k];
+  if(v&&typeof v==='object'&&!Array.isArray(v)&&out[k]&&typeof out[k]==='object')out[k]=merge(out[k],v);else if(v!==undefined&&v!==null)out[k]=v}return out}
+function mkItem(p){return {id:newId(),type:'link',title:'',subtitle:'',icon:'',actionType:'none',actionValue:'',toggleKey:'',defaultOn:false,textColor:'',iconColor:'',visible:true,...p}}
+function defaultMenu(){return [
+  mkItem({type:'header',title:'About'}),
+  mkItem({type:'info',title:'About app',subtitle:'Version 1.0',icon:'info'})]}
+function defaultHelp(){return [
+  mkItem({type:'header',title:'Contact us'}),
+  mkItem({type:'link',title:'WhatsApp',subtitle:'Chat with us',icon:'whatsapp',actionType:'whatsapp',actionValue:'91XXXXXXXXXX'}),
+  mkItem({type:'link',title:'Instagram',subtitle:'Follow us',icon:'instagram',actionType:'url',actionValue:'https://instagram.com/'}),
+  mkItem({type:'link',title:'Email',icon:'mail',actionType:'email',actionValue:'name@gmail.com'})]}
 
-function loadThemePrefs() {
-  try {
-    const saved = localStorage.getItem("apkstore_theme");
-    if (saved) {
-      const o = JSON.parse(saved);
-      if (o.mode === "locked" && Number.isInteger(o.index)) { themeMode = "locked"; themeIndex = o.index; }
-      else if (o.mode === "auto") themeMode = "auto";
-    }
-  } catch (e) {}
-}
-function saveThemePrefs() {
-  try { localStorage.setItem("apkstore_theme", JSON.stringify({ mode: themeMode, index: themeIndex })); } catch (e) {}
-}
-function applyTheme(idx, animate = true) {
-  themeIndex = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
-  const t = THEMES[themeIndex];
-  if (animate) {
-    document.documentElement.style.transition = "background-color 1.2s ease";
-  }
-  document.documentElement.setAttribute("data-theme", t.id);
-  updatePill();
-  startFx(t.fx);
-  themeTickStart = Date.now();
-  saveThemePrefs();
-}
-function startThemeCycle() {
-  if (themeTimer) clearInterval(themeTimer);
-  themeTickStart = Date.now();
-  themeTimer = setInterval(() => {
-    if (themePausedReasons.size > 0 || themeMode !== "auto") { themeTickStart = Date.now(); return; }
-    if (document.hidden) { themeTickStart = Date.now(); return; }
-    if (Date.now() - themeTickStart >= THEME_MS) {
-      applyTheme(themeIndex + 1);
-      themeTickStart = Date.now();
-    }
-    updatePillProgress();
-  }, 250);
-  // Also update progress more smoothly
-  if (themeTimer) { clearInterval(themeTimer); }
-  themeTimer = setInterval(tickTheme, 200);
-}
-function tickTheme() {
-  if (themeMode !== "auto") { updatePillProgress(); return; }
-  if (themePausedReasons.size > 0 || document.hidden) { themeTickStart = Date.now(); updatePillProgress(); return; }
-  if (Date.now() - themeTickStart >= THEME_MS) {
-    applyTheme(themeIndex + 1);
-    themeTickStart = Date.now();
-  }
-  updatePillProgress();
-}
-function updatePill() {
-  const t = THEMES[themeIndex];
-  const nameEl = $("#pill-name");
-  if (nameEl) nameEl.textContent = t.name;
-  const dots = $("#pill-dots");
-  if (dots) {
-    if (dots.children.length !== THEMES.length) {
-      dots.innerHTML = "";
-      THEMES.forEach((th, i) => {
-        const d = el("button", { class: "dot", title: th.name, "aria-label": th.name });
-        d.style.background = `linear-gradient(135deg, var(--accent), var(--accent2))`;
-        d.addEventListener("click", () => { themeMode = "locked"; themeIndex = i; applyTheme(i); themeTickStart = Date.now(); saveThemePrefs(); });
-        dots.append(d);
-      });
-    }
-    Array.from(dots.children).forEach((d, i) => d.classList.toggle("active", i === themeIndex));
-  }
-  const playBtn = $("#pill-play");
-  if (playBtn) playBtn.textContent = themeMode === "locked" ? "▶" : (themePausedReasons.size > 0 ? "⏸" : "⏸");
-}
-function updatePillProgress() {
-  const ring = $("#pill-ring");
-  if (!ring) return;
-  const circ = 94.2;
-  let pct = 0;
-  if (themeMode === "auto" && themePausedReasons.size === 0) {
-    pct = Math.min(1, (Date.now() - themeTickStart) / THEME_MS);
-  }
-  ring.setAttribute("stroke-dashoffset", String(circ * (1 - pct)));
-}
-function pauseTheme(reason) {
-  themePausedReasons.add(reason);
-  updatePill();
-}
-function resumeTheme(reason) {
-  themePausedReasons.delete(reason);
-  themeTickStart = Date.now();
-  if (autoPauseTimeout) clearTimeout(autoPauseTimeout);
-  autoPauseTimeout = setTimeout(() => { updatePill(); }, 10000);
-  updatePill();
-}
-function nextTheme() { themeMode = "locked"; applyTheme(themeIndex + 1); themeTickStart = Date.now(); saveThemePrefs(); }
-function prevTheme() { themeMode = "locked"; applyTheme(themeIndex - 1); themeTickStart = Date.now(); saveThemePrefs(); }
-function togglePlay() {
-  if (themeMode === "auto") { themeMode = "locked"; }
-  else { themeMode = "auto"; themeTickStart = Date.now(); }
-  saveThemePrefs(); updatePill();
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){
+  tab=t;
+  $('#app').style.display=t==='home'?'grid':'none';
+  $('#cfg').style.display=t==='home'?'none':'block';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t!=='home')renderCfg();
 }
 
-// Auto-pause on typing
-let typingTimer = null;
-document.addEventListener("focusin", (e) => {
-  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) pauseTheme("typing");
-});
-document.addEventListener("focusout", (e) => {
-  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
-    if (typingTimer) clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => resumeTheme("typing"), 10000);
-  }
-});
-document.addEventListener("visibilitychange", () => { if (document.hidden) { /* handled in tick */ } });
-
-// ================= Background FX =================
-let fx = {
-  canvas: null, ctx: null, rafId: null, mode: null, particles: [], lastFrame: 0, dpr: 1,
-  w: 0, h: 0, running: false, lowEnd: false, frameTimes: [], stars: [], bubbles: [], gold: []
-};
-function fxCanvasInit() {
-  fx.canvas = $("#fx-canvas");
-  if (!fx.canvas) return;
-  fx.ctx = fx.canvas.getContext("2d");
-  fx.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  resizeFx();
-  window.addEventListener("resize", resizeFx);
+/* generic bound field for cfg sections */
+function cf(label,sec,path,kind,opts){
+  const v=path.split('.').reduce((o,k)=>o&&o[k],cfg[sec]);
+  let el;
+  if(kind==='select')el=`<select data-s="${sec}" data-p="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')return `<label class="chk"><input type="checkbox" data-s="${sec}" data-p="${path}" ${v?'checked':''}> ${label}</label>`;
+  else if(kind==='color')el=`<input type="color" data-s="${sec}" data-p="${path}" value="${v||'#000000'}">`;
+  else if(kind==='number')el=`<input type="number" data-s="${sec}" data-p="${path}" value="${v??''}" ${opts?`min="${opts[0]}" max="${opts[1]}"`:''}>`;
+  else el=`<input type="text" data-s="${sec}" data-p="${path}" value="${esc(v??'')}">`;
+  return `<div><label>${label}</label>${el}</div>`;
 }
-function resizeFx() {
-  if (!fx.canvas) return;
-  fx.w = window.innerWidth; fx.h = window.innerHeight;
-  fx.canvas.width = Math.floor(fx.w * fx.dpr);
-  fx.canvas.height = Math.floor(fx.h * fx.dpr);
-  fx.canvas.style.width = fx.w + "px";
-  fx.canvas.style.height = fx.h + "px";
-  if (fx.ctx) fx.ctx.setTransform(fx.dpr, 0, 0, fx.dpr, 0, 0);
-  if (fx.mode) startFx(fx.mode); // re-seed particles
-}
-function stopFx() {
-  if (fx.rafId) cancelAnimationFrame(fx.rafId);
-  fx.rafId = null; fx.mode = null; fx.running = false;
-  if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
-}
-function startFx(mode) {
-  stopFx();
-  if (reducedMotion || fx.lowEnd || !fx.canvas) {
-    fx.mode = mode;
-    if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
-    return;
-  }
-  fx.mode = mode;
-  fx.running = true;
-  fx.lastFrame = performance.now();
-  fx.frameTimes = [];
-  const isMobile = fx.w < 600;
-  const count = isMobile ? 0.5 : 1;
-
-  if (mode === "matrix") {
-    const cols = Math.floor(fx.w / 16);
-    fx.particles = Array.from({ length: cols }, (_, i) => ({ x: i * 16, y: Math.random() * fx.h, speed: 30 + Math.random() * 60, chars: Array.from({length: 20}, () => String.fromCharCode(0x30A0 + Math.floor(Math.random()*96))) }));
-  } else if (mode === "galaxy") {
-    fx.stars = Array.from({ length: Math.floor(140 * count) }, () => ({ x: Math.random()*fx.w, y: Math.random()*fx.h, r: Math.random()*1.6+0.3, layer: Math.floor(Math.random()*3), tw: Math.random()*Math.PI*2 }));
-    fx.particles = [];
-  } else if (mode === "ocean") {
-    fx.bubbles = Array.from({ length: Math.floor(40 * count) }, () => ({ x: Math.random()*fx.w, y: Math.random()*fx.h, r: 2 + Math.random()*8, sp: 15 + Math.random()*40 }));
-  } else if (mode === "gold") {
-    fx.gold = Array.from({ length: Math.floor(30 * count) }, () => ({ x: Math.random()*fx.w, y: Math.random()*fx.h, r: 0.6 + Math.random()*1.8, sp: 8 + Math.random()*20, drift: (Math.random()-0.5)*10 }));
-  } else {
-    // no canvas effect
-    return;
-  }
-  const loop = (ts) => {
-    if (!fx.running) return;
-    const dt = Math.min(60, ts - fx.lastFrame) / 1000;
-    fx.lastFrame = ts;
-    // frame time check for low-end
-    fx.frameTimes.push(dt);
-    if (fx.frameTimes.length > 60) fx.frameTimes.shift();
-    if (fx.frameTimes.length === 60) {
-      const avg = fx.frameTimes.reduce((a,b)=>a+b,0)/60;
-      if (avg > 0.045) { fx.lowEnd = true; stopFx(); document.body.classList.add("no-fx"); return; }
-    }
-    drawFx(mode, dt);
-    fx.rafId = requestAnimationFrame(loop);
-  };
-  fx.rafId = requestAnimationFrame(loop);
-}
-function drawFx(mode, dt) {
-  const ctx = fx.ctx; if (!ctx) return;
-  ctx.clearRect(0, 0, fx.w, fx.h);
-  if (mode === "matrix") {
-    ctx.font = "14px monospace";
-    ctx.fillStyle = "rgba(0,255,102,0.15)";
-    ctx.fillRect(0, 0, fx.w, fx.h);
-    fx.particles.forEach(col => {
-      col.y += col.speed * dt;
-      if (col.y > fx.h + 300) { col.y = -20; }
-      for (let i = 0; i < col.chars.length; i++) {
-        const ch = col.chars[i];
-        const y = col.y - i * 16;
-        if (y < -20 || y > fx.h + 20) continue;
-        ctx.fillStyle = i === 0 ? "rgba(200,255,220,0.9)" : `rgba(0,255,102,${Math.max(0.05, 0.6 - i*0.03)})`;
-        ctx.fillText(ch, col.x, y);
-        if (Math.random() < 0.02) col.chars[i] = String.fromCharCode(0x30A0 + Math.floor(Math.random()*96));
-      }
+function bindCfg(root){
+  root.querySelectorAll('[data-s]').forEach(inp=>{
+    const ev=(inp.type==='checkbox'||inp.tagName==='SELECT'||inp.type==='color')?'input':'input';
+    inp.addEventListener(ev,()=>{
+      const parts=inp.dataset.p.split('.');let o=cfg[inp.dataset.s];
+      while(parts.length>1)o=o[parts.shift()];
+      o[parts[0]]=inp.type==='checkbox'?inp.checked:inp.type==='number'?Number(inp.value):inp.value;
+      setDirty(true);previewCfg();
     });
-  } else if (mode === "galaxy") {
-    fx.stars.forEach(s => {
-      s.tw += dt * 2;
-      const a = 0.4 + Math.abs(Math.sin(s.tw)) * 0.6;
-      ctx.fillStyle = s.layer === 0 ? `rgba(139,92,246,${a})` : s.layer === 1 ? `rgba(56,189,248,${a})` : `rgba(244,114,182,${a})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-      ctx.fill();
-      s.y += (s.layer + 1) * 3 * dt;
-      if (s.y > fx.h) { s.y = 0; s.x = Math.random()*fx.w; }
-    });
-  } else if (mode === "ocean") {
-    fx.bubbles.forEach(b => {
-      b.y -= b.sp * dt;
-      if (b.y < -10) { b.y = fx.h + 10; b.x = Math.random()*fx.w; }
-      ctx.beginPath();
-      ctx.arc(b.x + Math.sin(b.y/30)*5, b.y, b.r, 0, Math.PI*2);
-      ctx.strokeStyle = "rgba(0,194,255,0.35)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-  } else if (mode === "gold") {
-    fx.gold.forEach(p => {
-      p.y -= p.sp * dt;
-      p.x += Math.sin(p.y/40) * p.drift * dt;
-      if (p.y < -10) { p.y = fx.h + 10; p.x = Math.random()*fx.w; }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
-      ctx.fillStyle = "rgba(212,175,55,0.5)";
-      ctx.fill();
-    });
-  }
-}
-
-// ================= Pill wiring =================
-$("#pill-prev")?.addEventListener("click", prevTheme);
-$("#pill-next")?.addEventListener("click", nextTheme);
-$("#pill-play")?.addEventListener("click", togglePlay);
-
-// ================= Online/offline =================
-let isOffline = false;
-function setOffline(v) {
-  isOffline = v;
-  const b = $("#offline-banner");
-  if (b) b.classList.toggle("show", v);
-  if (v) toast("Internet nahi hai — changes save nahi honge", "error", 4000);
-}
-window.addEventListener("online", () => setOffline(false));
-window.addEventListener("offline", () => setOffline(true));
-setOffline(!navigator.onLine);
-
-// ================= Data state =================
-const state = {
-  user: null,
-  isAdmin: false,
-  orders: {},        // uid -> {orderId -> order}
-  ordersFlat: [],    // [{uid, orderId, ...order}]
-  apps: {},          // appId -> app
-  purchases: {},     // uid -> {appId -> purchase}
-  unsubscribers: [],
-  listenersStarted: false,
-  lastOrderCount: -1,
-  audioCtx: null,
-  firstClickDone: false
-};
-
-// ================= Beep =================
-function ensureAudio() {
-  if (state.audioCtx) return state.audioCtx;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) { state.audioCtx = new AC(); }
-  } catch (e) {}
-  return state.audioCtx;
-}
-document.addEventListener("click", () => {
-  state.firstClickDone = true;
-  const ac = ensureAudio();
-  if (ac && ac.state === "suspended") { try { ac.resume(); } catch (e) {} }
-}, { once: false });
-function beep() {
-  if (!state.firstClickDone) return;
-  const ac = ensureAudio();
-  if (!ac) return;
-  try {
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    o.type = "sine"; o.frequency.value = 880;
-    g.gain.setValueAtTime(0.0001, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.25);
-    o.connect(g); g.connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + 0.3);
-    const o2 = ac.createOscillator(); const g2 = ac.createGain();
-    o2.type = "sine"; o2.frequency.value = 1320;
-    g2.gain.setValueAtTime(0.0001, ac.currentTime + 0.1);
-    g2.gain.exponentialRampToValueAtTime(0.09, ac.currentTime + 0.12);
-    g2.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
-    o2.connect(g2); g2.connect(ac.destination);
-    o2.start(ac.currentTime + 0.1); o2.stop(ac.currentTime + 0.4);
-  } catch (e) {}
-}
-
-// ================= Router =================
-const ROUTES = ["orders", "apps", "new", "customers", "sales", "io"];
-let currentRoute = "";
-function parseHash() {
-  const h = location.hash.replace(/^#\/?/, "");
-  if (!h) return { route: "orders", params: [] };
-  const parts = h.split("/");
-  const route = parts[0] || "orders";
-  return { route, params: parts.slice(1) };
-}
-function navigate(path) {
-  if (location.hash === "#/" + path) { renderRoute(); return; }
-  location.hash = "#/" + path;
-}
-function renderRoute() {
-  const { route, params } = parseHash();
-  const r = route === "edit" ? "edit" : route;
-  // set active tab
-  $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === (r === "edit" ? "apps" : r)));
-  const view = $("#view");
-  if (!view) return;
-  currentRoute = r + (params[0] ? "/" + params[0] : "");
-  if (!state.isAdmin) return;
-  try {
-    if (r === "orders") renderOrders(view);
-    else if (r === "apps") renderApps(view);
-    else if (r === "new") renderForm(view, null);
-    else if (r === "edit") renderForm(view, params[0]);
-    else if (r === "customers") renderCustomers(view);
-    else if (r === "sales") renderSales(view);
-    else if (r === "io") renderIO(view);
-    else renderOrders(view);
-  } catch (e) {
-    console.error("Render error:", e);
-    view.innerHTML = "";
-    const ec = el("div", { class: "error-card" });
-    ec.append(el("strong", { text: "Screen render nahi hua" }), el("div", { class: "code", text: String(e && e.message || e) }));
-    view.append(ec);
-  }
-}
-window.addEventListener("hashchange", renderRoute);
-
-// ================= Login gate =================
-function showGateError(code, message) {
-  const box = $("#gate-error");
-  if (!box) return;
-  box.classList.remove("hidden");
-  box.innerHTML = "";
-  box.append(el("div", { text: message || "Login fail" }), el("span", { class: "code", text: code || "" }));
-}
-function hideGateError() {
-  const box = $("#gate-error");
-  if (box) box.classList.add("hidden");
-}
-function showGateLoader(v) {
-  const l = $("#gate-loader");
-  const b = $("#btn-login");
-  if (!l || !b) return;
-  if (v) { b.classList.add("hidden"); l.classList.remove("hidden"); showLoader(l, 48); }
-  else { b.classList.remove("hidden"); l.classList.add("hidden"); l.innerHTML = ""; }
-}
-async function doLogin() {
-  hideGateError();
-  showGateLoader(true);
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    const code = e && e.code || "unknown";
-    let msg = e && e.message || "Login fail";
-    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") msg = "Login window band ho gayi, dobara try karein";
-    else if (code === "auth/popup-blocked") msg = "Browser me popup allow karein, phir dobara dabayein";
-    else if (code === "auth/unauthorized-domain") msg = "Authentication -> Settings -> Authorized domains me is site ka domain jodein";
-    else if (code === "auth/network-request-failed") msg = "Internet check karein";
-    showGateError(code, msg);
-  } finally {
-    showGateLoader(false);
-  }
-}
-
-// Login button handler attached IMMEDIATELY
-(function attachLoginNow() {
-  const btn = document.getElementById("btn-login");
-  if (btn) btn.addEventListener("click", doLogin);
-  const so = document.getElementById("gate-signout");
-  if (so) so.addEventListener("click", () => { try { signOut(auth); } catch (e) {} });
-  const so2 = document.getElementById("btn-signout");
-  if (so2) so2.addEventListener("click", () => { try { signOut(auth); } catch (e) {} });
-})();
-
-// ================= Auth state =================
-function isAdminEmail(email) {
-  return ADMIN_EMAILS.map(e => e.toLowerCase()).includes(String(email || "").toLowerCase());
-}
-function showShell(v) {
-  $("#gate")?.classList.toggle("hidden", v);
-  $("#shell")?.classList.toggle("hidden", !v);
-  $("#theme-pill")?.classList.toggle("hidden", !v);
-  if (!v) $("#shell")?.classList.add("hidden");
-}
-onAuthStateChanged(auth, (user) => {
-  if (user && isAdminEmail(user.email)) {
-    state.user = user;
-    state.isAdmin = true;
-    hideGateError();
-    $("#gate-notadmin")?.classList.add("hidden");
-    showShell(true);
-    // user box
-    const nameEl = $("#user-name"); if (nameEl) nameEl.textContent = user.displayName || user.email || "Admin";
-    const photoEl = $("#user-photo");
-    if (photoEl) { if (user.photoURL) { photoEl.src = user.photoURL; photoEl.classList.remove("hidden"); } else photoEl.classList.add("hidden"); }
-    const sub = $("#header-subtitle"); if (sub) sub.textContent = UPI_ID + " · " + STORE_NAME;
-    startListeners();
-    renderRoute();
-    startThemeCycle();
-  } else if (user) {
-    state.user = user;
-    state.isAdmin = false;
-    stopListeners();
-    $("#gate-notadmin")?.classList.remove("hidden");
-    $("#btn-login")?.classList.add("hidden");
-    showGateError("not-admin", "Aap admin nahi hain. (" + (user.email || "") + ")");
-    showShell(false);
-    $("#gate")?.classList.remove("hidden");
-  } else {
-    state.user = null;
-    state.isAdmin = false;
-    stopListeners();
-    showShell(false);
-    $("#gate")?.classList.remove("hidden");
-    $("#gate-notadmin")?.classList.add("hidden");
-    $("#btn-login")?.classList.remove("hidden");
-    showGateLoader(false);
-    hideGateError();
-    if (themeTimer) { clearInterval(themeTimer); themeTimer = null; }
-    stopFx();
-  }
-});
-
-// ================= Listeners =================
-function stopListeners() {
-  state.unsubscribers.forEach(u => { try { u(); } catch (e) {} });
-  state.unsubscribers = [];
-  state.listenersStarted = false;
-  state.orders = {}; state.ordersFlat = []; state.apps = {}; state.purchases = {};
-  state.lastOrderCount = -1;
-}
-function startListeners() {
-  if (state.listenersStarted) return;
-  state.listenersStarted = true;
-  try {
-    // Orders
-    const ordersRef = ref(db, "orders");
-    const un1 = onValue(ordersRef, (snap) => {
-      const val = normalize(snap.val()) || {};
-      state.orders = val;
-      const flat = [];
-      Object.entries(val).forEach(([uid, orders]) => {
-        Object.entries(orders || {}).forEach(([orderId, o]) => {
-          if (!o || typeof o !== "object") return;
-          flat.push({ uid, orderId, ...o });
-        });
-      });
-      flat.sort((a, b) => asNumber(b.createdAt) - asNumber(a.createdAt));
-      state.ordersFlat = flat;
-      updateOrdersBadge();
-      // new order beep
-      const pendingCount = flat.filter(o => o.status === "pending").length;
-      if (state.lastOrderCount >= 0 && pendingCount > state.lastOrderCount) {
-        beep();
-        toast("Naya order aaya", "success");
-      }
-      state.lastOrderCount = pendingCount;
-      if (currentRoute.startsWith("orders")) renderRoute();
-    }, (err) => {
-      console.error("orders err", err);
-      if (currentRoute.startsWith("orders")) renderOrdersError(err);
-    });
-    state.unsubscribers.push(un1);
-
-    // Apps
-    const appsRef = ref(db, "paidApps");
-    const un2 = onValue(appsRef, (snap) => {
-      state.apps = normalize(snap.val()) || {};
-      if (currentRoute.startsWith("apps") || currentRoute.startsWith("new") || currentRoute.startsWith("edit") || currentRoute.startsWith("orders")) renderRoute();
-    }, (err) => { console.error("apps err", err); });
-    state.unsubscribers.push(un2);
-
-    // Purchases
-    const purRef = ref(db, "purchases");
-    const un3 = onValue(purRef, (snap) => {
-      state.purchases = normalize(snap.val()) || {};
-      if (currentRoute.startsWith("customers") || currentRoute.startsWith("sales") || currentRoute.startsWith("orders")) renderRoute();
-    }, (err) => { console.error("purchases err", err); });
-    state.unsubscribers.push(un3);
-
-    // .info/connected
-    const infoRef = ref(db, ".info/connected");
-    const un4 = onValue(infoRef, (snap) => {
-      if (!snap.val()) setOffline(true);
-      else if (navigator.onLine) setOffline(false);
-    });
-    state.unsubscribers.push(un4);
-  } catch (e) {
-    console.error("startListeners err", e);
-    toast("Listeners start nahi hue: " + e.message, "error");
-  }
-}
-function updateOrdersBadge() {
-  const pending = state.ordersFlat.filter(o => o.status === "pending").length;
-  const badge = $("#tab-badge-orders");
-  if (badge) {
-    badge.textContent = String(pending);
-    badge.classList.toggle("hidden", pending === 0);
-  }
-  // update document title
-  document.title = (pending > 0 ? "(" + pending + ") " : "") + "Premium APK Store — Admin";
-}
-function renderOrdersError(err) {
-  const view = $("#view");
-  if (!view) return;
-  view.innerHTML = "";
-  const code = (err && (err.code || err.message)) || "unknown";
-  const ec = el("div", { class: "error-card" });
-  ec.append(
-    el("strong", { text: "Orders load nahi hue" }),
-    el("div", { text: String(err && err.message || err) }),
-    el("div", { class: "code", text: String(code) })
-  );
-  if (String(code).includes("permission") || String(err && err.message || "").includes("permission")) {
-    ec.append(el("div", { class: "mt-2", text: "Rules publish karein aur sahi email se login karein." }));
-  }
-  view.append(ec);
-}
-
-// ================= Boot =================
-loadThemePrefs();
-applyTheme(themeIndex, false);
-fxCanvasInit();
-document.body.classList.toggle("reduced-motion", reducedMotion);
-if (reducedMotion) document.body.classList.add("no-fx");
-
-// First-visit hint
-try {
-  if (!localStorage.getItem("apkstore_hint_shown")) {
-    setTimeout(() => { toast("Design har 10 second me badalta hai, pill se rok sakte ho", "info", 6000); localStorage.setItem("apkstore_hint_shown", "1"); }, 2000);
-  }
-} catch (e) {}
-
-// Blueprint cursor coord
-if (document.pointerType !== "touch") {
-  document.addEventListener("mousemove", (e) => {
-    const c = $("#cursor-coord");
-    if (c && document.documentElement.getAttribute("data-theme") === "blueprint") {
-      c.textContent = "x:" + e.clientX + " y:" + e.clientY;
-      c.style.left = (e.clientX + 14) + "px";
-      c.style.top = (e.clientY + 14) + "px";
-    }
   });
 }
+function previewCfg(){if(tab==='theme')themePreview();if(tab==='menu')menuPreview();if(tab==='pay')payPreview()}
 
-console.log("HISSA 1 loaded OK");
-// ==== HISSA 1 END ====
-// ================= HISSA 2: Orders + Apps =================
-// (Baaki HISSA 2 aur HISSA 3 code bilkul waisa hi hai — file mein neeche paste karna hai jaise original mein tha.)
+function renderCfg(){
+  const C=$('#cfg');
+  if(tab==='theme'){
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Theme &amp; Style</h3>
+      <div class="row2">${cf('Default theme (system / light / dark / amoled / ocean / brand)','theme','defaultTheme','select',OPT.themes)}${cf('Default language (en / hi / bn / ta / te)','theme','defaultLanguage','select',OPT.langs)}</div>
+      ${cf('User apni theme khud badal sake','theme','allowUserTheme','check')}
+      ${cf('User apni language khud badal sake','theme','allowUserLanguage','check')}
+      <div class="sec">Brand theme ke colours</div>
+      <div class="row2">${cf('Main colour','theme','primaryColor','color')}${cf('Second colour','theme','secondaryColor','color')}</div>
+      <div class="row2">${cf('Background','theme','backgroundColor','color')}${cf('Card colour','theme','cardColor','color')}</div>
+      <div class="row2">${cf('Text colour','theme','textColor','color')}${cf('Corner radius (dp)','theme','cornerRadius','number',[0,40])}</div>
+      <div class="row2">${cf('Font style','theme','fontStyle','select',OPT.font)}${cf('Button style','theme','buttonStyle','select',OPT.bstyle)}</div>
+      <div class="row2">${cf('Bottom bar style','theme','bottomBarStyle','select',OPT.bar)}${cf('Bottom bar colour','theme','bottomBarColor','color')}</div>
+      <div class="note">Light, Dark, Amoled aur Ocean app me ready hain. Neeche ke colours sirf <b>brand</b> theme par lagte hain (aur button/corner/font sab themes par). Languages: en = English, hi = Hindi, bn = Bengali, ta = Tamil, te = Telugu. Save dabane ke baad app dobara kholne par (ya refresh par) dikhega.</div>
+      </div><div class="panel"><h3>Preview</h3><div id="tp"></div></div></div>`;
+    bindCfg(C);themePreview();
+  }else if(tab==='login'){
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Login system</h3>
+      ${cf('Email / Password login ON','login','emailPassword','check')}
+      ${cf('Google login ON','login','google','check')}
+      ${cf('Naye users ko signup karne do','login','allowSignup','check')}
+      ${cf('Guest mode (bina login ke dekhna)','login','guestMode','check')}
+      <div class="row2">${cf('Welcome title','login','welcomeTitle','text')}${cf('Welcome subtitle','login','welcomeSubtitle','text')}</div>
+      <div class="row2">${cf('Login button text','login','loginButtonText','text')}${cf('Google button text','login','googleButtonText','text')}</div>
+      ${cf('Terms / Privacy link','login','termsUrl','text')}
+      <div class="sec">App control</div>
+      ${cf('Maintenance mode (app band, sirf message dikhe)','system','maintenanceMode','check')}
+      ${cf('Maintenance message','system','maintenanceMessage','text')}
+      <div class="row2">${cf('Minimum version code (isse purana app update maange)','system','minVersionCode','number',[0,100000])}${cf('Update / APK link','system','updateUrl','text')}</div>
+      </div><div class="panel"><h3>Dhyan rakho</h3>
+      <div class="note" style="margin-top:0">Agar Email aur Google dono band kar diye to koi login nahi kar payega. Kam se kam ek ON rakho (ya Guest mode ON).<br><br>Maintenance mode ON karte hi sab users ko message dikhega, admin ko bhi, isliye test ke baad OFF karna mat bhoolna.</div></div></div>`;
+    bindCfg(C);
+  }else if(tab==='bg'){
+    const rows=[['store','Store'],['myapp','My App'],['orders','Orders'],['help','Help']].map(([k,n])=>
+      `<div class="bgrow"><b>${n}</b><label class="chk" style="margin:0"><input type="checkbox" data-s="backgrounds" data-p="screens.${k}.enabled" ${cfg.backgrounds.screens[k].enabled?'checked':''}> ON</label>
+       <select data-s="backgrounds" data-p="screens.${k}.file">${OPT.vids.map(o=>`<option ${o==cfg.backgrounds.screens[k].file?'selected':''}>${o}</option>`).join('')}</select></div>`).join('');
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Video backgrounds (Home ke alawa)</h3>
+      ${cf('Video backgrounds ON','backgrounds','enabled','check')}
+      ${cf('Andhera / dim (0 se 80 %)','backgrounds','scrimPercent','number',[0,80])}
+      <div class="sec">Kaunsa page, kaunsi video</div>${rows}
+      </div><div class="panel"><h3>Video files kaha rakhni hain</h3>
+      <div class="note" style="margin-top:0">Videos app project ke <b>assets</b> folder me honi chahiye (<code>app/src/main/assets/</code>), naam bilkul: <b>kishan.mp4, kishan1.mp4, kishan2.mp4, kishan3.mp4</b>.<br><br>Chhota rakho: 720p, 10 se 20 second, bina awaaz, har ek 3 se 6 MB, warna APK bahut bhaari ho jayegi.<br><br>Home page ki video alag hai (home_bg.mp4), uska is panel se koi lena-dena nahi.</div></div></div>`;
+    bindCfg(C);
+  }else if(tab==='menu'){
+    C.innerHTML=`<div class="g3"><div class="panel"><h3>Menu items</h3>
+      <select id="mwhich" style="margin-bottom:10px"><option value="settings" ${curList==='settings'?'selected':''}>Settings (profile drawer)</option><option value="help" ${curList==='help'?'selected':''}>Help &amp; Support page</option></select>
+      <div class="addrow"><select id="mt">${OPT.types.map(t=>`<option>${t}</option>`).join('')}</select><button class="btn" id="madd" style="flex:0 0 70px">+ Add</button></div>
+      <div class="addrow"><select id="mpre"><option value="">Quick add...</option>${PRESETS.map((x,i)=>`<option value="${i}">${x.title}</option>`).join('')}</select><button class="btn ghost" id="mpreadd" style="flex:0 0 70px">Add</button></div>
+      <div id="mlist"></div><div class="note">Upar wala item window me upar dikhega.</div></div>
+      <div class="panel"><h3>${curList==='help'?'Help & Support page':'Settings window'}</h3>
+      ${curList==='help'?cf('Page title','helpMenu','title','text'):`<div class="row2">${cf('Window kaisa khule','menu','presentation','select',OPT.pres)}${cf('Window title','menu','title','text')}</div>
+      ${cf('Upar user ka naam + photo dikhao','menu','showProfileHeader','check')}<div class="note">sidedrawer = profile dabate hi side se window nikalti hai. Language, Theme, Help aur Logout app me pehle se fixed hain, aap sirf extra items add karo.</div>`}
+      <div class="sec">Selected item</div><div id="mform"></div></div>
+      <div class="phoneWrap"><div><div class="phone" id="mphone"></div><div class="note" style="text-align:center">Live preview (approx.)</div></div></div></div>`;
+    bindCfg(C);
+    $('#mwhich').onchange=e=>{curList=e.target.value;mitems=lists[curList];msel=mitems[0]?.id||null;renderCfg()};
+    $('#madd').onclick=()=>{const it=mkItem({type:$('#mt').value,title:$('#mt').value==='divider'?'':'New '+$('#mt').value});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
+    $('#mpreadd').onclick=()=>{const i=$('#mpre').value;if(i==='')return;const it=mkItem({...PRESETS[i]});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
+    renderMenu();
+  }else if(tab==='pay'){
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Payment / QR</h3>
+      ${cf('Payment ON','payment','enabled','check')}
+      <div class="row2">${cf('UPI ID (jaise name@okaxis)','payment','upiId','text')}${cf('Payee name','payment','payeeName','text')}</div>
+      ${cf('QR kaisa ho','payment','mode','select',['generate','image'])}
+      <div class="note">generate = UPI ID se app khud QR banayega. image = neeche upload ki hui QR photo dikhayega.</div>
+      <label>QR photo upload (mode = image ke liye)</label>
+      <input type="file" id="qrfile" accept="image/*">
+      <div style="margin-top:6px"><button class="btn ghost" id="qrclear" style="padding:6px 10px">QR photo hatao</button> <span class="note" id="qrinfo"></span></div>
+      ${cf('Payment ki instructions (app me dikhegi)','payment','instructions','text')}
+      ${cf('Payment ke baad screenshot upload zaroori','payment','requireScreenshot','check')}
+      ${cf('UPI app kholne ka button dikhao','payment','upiButton','check')}
+      <div class="sec">Admin button ka password</div>
+      <label>Naya password (khali chhodo to purana hi rahega)</label>
+      <input type="password" id="newpw" autocomplete="new-password" placeholder="${cfg.security.adminPasswordHash?'Password set hai (chhupa hua)':'Abhi default: kishan'}">
+      <div class="note">Ye password app ke Settings me "Admin Panel" button dabane par poochha jayega. Save karte hi ye sirf hash ban kar jata hai, asli password kahi nahi dikhta.</div>
+      </div><div class="panel"><h3>Preview</h3><div id="pp"></div></div></div>`;
+    bindCfg(C);
+    $('#newpw').oninput=e=>{pwNew=e.target.value;setDirty(true)};
+    $('#qrclear').onclick=()=>{cfg.payment.qrImageData='';setDirty(true);payPreview()};
+    $('#qrfile').onchange=e=>{
+      const f=e.target.files[0];if(!f)return;const fr=new FileReader();
+      fr.onload=()=>{const im=new Image();im.onload=()=>{
+        const m=520,s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');
+        c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        let q=.9,d=c.toDataURL('image/jpeg',q);while(d.length>120000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}
+        cfg.payment.qrImageData=d;cfg.payment.mode='image';setDirty(true);renderCfg()};im.src=fr.result};
+      fr.readAsDataURL(f);
+    };
+    payPreview();
+  }
+}
+
+/* ---- payment preview ---- */
+function payPreview(){
+  const el=$('#pp');if(!el)return;const p=cfg.payment;
+  const info=$('#qrinfo');if(info)info.textContent=p.qrImageData?('QR photo saved ('+Math.round(p.qrImageData.length/1024)+' KB)'):'QR photo nahi hai';
+  el.innerHTML=`<div style="background:#181B2E;color:#fff;border-radius:18px;padding:16px;text-align:center">
+    <b>Payment</b><div style="opacity:.6;font-size:12px;margin:2px 0 10px">${esc(p.payeeName||'Payee name')} · ${esc(p.upiId||'upi@id')}</div>
+    <div id="qrbox" style="background:#fff;border-radius:12px;padding:10px;display:inline-block;min-width:150px;min-height:150px;color:#444;font-size:12px"></div>
+    <div style="font-size:12px;opacity:.75;margin:10px 0">${esc(p.instructions||'')}</div>
+    ${p.upiButton?'<div style="background:#6C5CE7;border-radius:10px;padding:9px;margin-bottom:8px;font-size:13px">Open UPI app</div>':''}
+    <div style="border:1px solid #fff3;border-radius:10px;padding:9px;font-size:12px;opacity:.8;margin-bottom:8px">UTR number (12 digit)</div>
+    ${p.requireScreenshot?'<div style="border:1px dashed #fff5;border-radius:10px;padding:12px;font-size:12px;opacity:.8">📷 Payment screenshot upload karein</div>':''}
+  </div>`;
+  const box=$('#qrbox');
+  if(p.mode==='image'){box.innerHTML=p.qrImageData?`<img src="${p.qrImageData}" style="width:170px;height:170px;object-fit:contain">`:'QR photo upload karo'}
+  else if(window.QRCode&&p.upiId){try{new QRCode(box,{text:'upi://pay?pa='+encodeURIComponent(p.upiId)+'&pn='+encodeURIComponent(p.payeeName||'')+'&cu=INR',width:160,height:160})}catch(e){box.textContent='QR preview error'}}
+  else box.textContent=p.upiId?'QR preview ke liye internet chahiye':'UPI ID daalo';
+}
+
+/* ---- theme preview ---- */
+function themePreview(){
+  const el=$('#tp');if(!el)return;
+  const PT={light:{backgroundColor:'#F6F7FB',cardColor:'#FFFFFF',textColor:'#111827'},dark:{backgroundColor:'#0F1117',cardColor:'#181B24',textColor:'#E8EAF0'},amoled:{backgroundColor:'#000000',cardColor:'#0D0D0D',textColor:'#FFFFFF'},ocean:{backgroundColor:'#06202B',cardColor:'#0B3142',textColor:'#EAF6FF',primaryColor:'#0EA5E9',secondaryColor:'#22D3EE'}};
+  const t={...cfg.theme,...(PT[cfg.theme.defaultTheme]||{})},r=t.cornerRadius+'px';
+  const ff={default:'system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,Consolas,monospace',rounded:'"Trebuchet MS",system-ui,sans-serif'}[t.fontStyle];
+  let btn=`background:linear-gradient(135deg,${t.primaryColor},${t.secondaryColor});color:#fff;`;
+  if(t.buttonStyle==='3d')btn+=`box-shadow:0 6px 0 ${shade(t.primaryColor,-.45)},0 12px 16px #0008;margin-bottom:6px;`;
+  if(t.buttonStyle==='glass')btn=`background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:${t.textColor};backdrop-filter:blur(8px);`;
+  if(t.buttonStyle==='outline')btn=`background:transparent;border:2px solid ${t.primaryColor};color:${t.primaryColor};`;
+  let bar=`background:${t.bottomBarColor};`;
+  if(t.bottomBarStyle==='glass')bar=`background:${t.bottomBarColor}88;backdrop-filter:blur(8px);`;
+  if(t.bottomBarStyle==='floating')bar=`background:${t.bottomBarColor};margin:0 14px 10px;border-radius:999px;`;
+  el.innerHTML=`<div style="background:${t.backgroundColor};color:${t.textColor};font-family:${ff};border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)">
+    <div style="font-weight:700;font-size:16px">Store</div>
+    <div style="background:${t.cardColor};border-radius:${r};padding:12px"><b>Premium App</b><div style="opacity:.65;font-size:12px;margin:4px 0 10px">Ye ek card ka example hai</div>
+      <div style="display:inline-block;padding:10px 20px;border-radius:${r};font-weight:600;${btn}">Download</div></div>
+    <div style="background:${t.cardColor};border-radius:${r};padding:12px;opacity:.9">Doosra card · <span style="color:${t.primaryColor}">link</span> · <span style="color:${t.secondaryColor}">accent</span></div>
+    <div style="${bar}border-radius:${t.bottomBarStyle==='floating'?'999px':'0'};display:flex;justify-content:space-around;padding:10px;font-size:11px;color:#fff"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
+  </div>`;
+}
+
+/* ---- settings menu editor ---- */
+function renderMenu(){menuList();menuForm();menuPreview()}
+function menuList(){
+  const L=$('#mlist');if(!L)return;
+  if(!mitems.length){L.innerHTML='<div class="empty">Koi item nahi. Settings window khali dikhegi.</div>';return}
+  L.innerHTML='';
+  mitems.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='item'+(it.id===msel?' sel':'')+(it.visible?'':' off');
+    d.innerHTML=`<div class="nm">${esc(it.title||'('+it.type+')')}<div class="tag">${it.type}</div></div>`;
+    const mk=(t,f)=>{const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
+    const mv=(dd)=>{const j=i+dd;if(j<0||j>=mitems.length)return;[mitems[i],mitems[j]]=[mitems[j],mitems[i]];setDirty(true);renderMenu()};
+    d.append(mk('↑',()=>mv(-1)),mk('↓',()=>mv(1)),mk('✕',()=>{if(confirm('Delete this item?')){mitems.splice(i,1);if(msel===it.id)msel=mitems[0]?.id||null;setDirty(true);renderMenu()}}));
+    d.onclick=()=>{msel=it.id;renderMenu()};L.append(d);
+  });
+}
+function mf(label,path,kind,opts){
+  const it=mitems.find(x=>x.id===msel);const v=it[path];let el;
+  if(kind==='select')el=`<select data-m="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')return `<label class="chk"><input type="checkbox" data-m="${path}" ${v?'checked':''}> ${label}</label>`;
+  else el=`<input type="text" data-m="${path}" value="${esc(v??'')}">`;
+  return `<div><label>${label}</label>${el}</div>`;
+}
+function menuForm(){
+  const F=$('#mform');if(!F)return;const it=mitems.find(x=>x.id===msel);
+  if(!it){F.innerHTML='<div class="empty">Left se item chuno ya add karo.</div>';return}
+  const t=it.type;let h=`<div class="row2">${mf('Type','type','select',OPT.types)}${mf('Show in app','visible','check')}</div>`;
+  if(t!=='divider')h+=mf('Title','title','text');
+  if(['screen','link','button','toggle','info','admin'].includes(t))h+=mf('Subtitle (chhoti line)','subtitle','text');
+  if(!['header','divider'].includes(t))h+=mf('Icon','icon','select',OPT.icons);
+  if(['screen','link','button'].includes(t))h+=`<div class="row2">${mf('Click par kya ho','actionType','select',OPT.acts)}${mf('Value (link / screen / number / email)','actionValue','text')}</div>
+    <div class="note">screen: store, myapp, orders, profile, help · whatsapp/call: phone number · email: address · url/apk: link</div>`;
+  if(t==='admin')h+=`<div class="note">Ye button sirf admin email wale user ko dikhega. Dabane par app password poochega (Payment &amp; Security tab me set hota hai), sahi password par app ka admin screen khulega.</div>`;
+  if(t==='toggle')h+=`<div class="row2">${mf('Toggle ka key (jaise notifications)','toggleKey','text')}${mf('Pehle se ON','defaultOn','check')}</div>`;
+  if(!['divider'].includes(t))h+=`<div class="row2">${mf('Text colour (#RRGGBB, khali = default)','textColor','text')}${mf('Icon colour (#RRGGBB)','iconColor','text')}</div>`;
+  F.innerHTML=h;
+  F.querySelectorAll('[data-m]').forEach(inp=>inp.addEventListener('input',()=>{
+    it[inp.dataset.m]=inp.type==='checkbox'?inp.checked:inp.value;setDirty(true);
+    if(inp.dataset.m==='type'){renderMenu()}else{menuList();menuPreview()}
+  }));
+}
+function menuPreview(){
+  const P=$('#mphone');if(!P)return;const m=cfg.menu,t=cfg.theme,isHelp=curList==='help';
+  const cls=isHelp?'full':({sidedrawer:'drawer',dialog:'dialog',bottomsheet:'sheet'}[m.presentation]||'full');
+  const fixedTop=isHelp?'':`<div class="mhead">Settings</div><div class="mrow"><span style="font-size:15px">🌐</span><div class="tt">Language<small>English</small></div><span style="opacity:.5">›</span></div><div class="mrow"><span style="font-size:15px">🎨</span><div class="tt">Theme<small>${esc(t.defaultTheme)}</small></div><span style="opacity:.5">›</span></div>`;
+  const fixedBottom=isHelp?'':`<div class="mdiv"></div><div class="mrow"><span style="font-size:15px">❓</span><div class="tt">Help &amp; Support</div><span style="opacity:.5">›</span></div><div style="margin-top:auto;padding-top:10px"><div style="display:inline-flex;gap:6px;align-items:center;border:1px solid #fff4;border-radius:999px;padding:5px 12px;font-size:11px">🚪 Logout</div></div>`;
+  let rows='';
+  mitems.filter(i=>i.visible).forEach(it=>{
+    const col=/^#[0-9a-f]{6}$/i.test(it.textColor)?`color:${it.textColor};`:'';
+    const ic=/^#[0-9a-f]{6}$/i.test(it.iconColor)?`color:${it.iconColor};`:'';
+    const icon=it.icon?`<span style="${ic}font-size:15px">${EMO[it.icon]||'•'}</span>`:'';
+    if(it.type==='header')rows+=`<div class="mhead" style="${col}">${esc(it.title)}</div>`;
+    else if(it.type==='divider')rows+='<div class="mdiv"></div>';
+    else rows+=`<div class="mrow" style="${col}">${icon}<div class="tt">${esc(it.title)}${it.subtitle?`<small>${esc(it.subtitle)}</small>`:''}</div>${it.type==='toggle'?`<div class="sw ${it.defaultOn?'':'off'}"></div>`:(['screen','link','admin'].includes(it.type)?'<span style="opacity:.5">›</span>':'')}</div>`;
+  });
+  P.innerHTML=`<div class="bar"><div class="avatar">K</div></div><div class="nav"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
+   <div class="dim ${cls}"><div class="win" style="background:${t.cardColor};color:${t.textColor}"><h4>${esc(isHelp?cfg.helpMenu.title:m.title)}</h4>
+   ${!isHelp&&m.showProfileHeader?'<div class="mrow"><div class="avatar" style="width:34px;height:34px">K</div><div class="tt">Kishan<small>user@email.com</small></div></div><div class="mdiv"></div>':''}${fixedTop}${rows||'<div class="empty">Khali</div>'}${fixedBottom}</div></div>`;
+}
 </script>
 </body>
 </html>
